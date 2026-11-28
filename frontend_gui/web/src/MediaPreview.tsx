@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Camera, CircleAlert, FileImage, RotateCcw, Square, Upload, X } from "lucide-react";
 
 function usePageExit(release: () => void, reset: () => void) {
@@ -27,7 +27,7 @@ function PreviewNotice({ error, onSample }: { error?: string; onSample: () => vo
     <div className="media-notice">
       {error && <p className="media-error" role="alert"><CircleAlert size={17} aria-hidden="true" />{error}</p>}
       <div className="media-notice-row">
-        <div><strong>Model unavailable</strong><p>Preview only. Media stays in this browser.</p></div>
+        <div><strong>Preview only</strong><p>Analysis will be available when a model is connected. Media stays in this browser.</p></div>
         <button className="button button--secondary" type="button" onClick={onSample}>Try a sample</button>
       </div>
     </div>
@@ -62,6 +62,15 @@ export function WebcamPreview({ onSample }: { onSample: () => void }) {
   }
 
   usePageExit(release, () => setState("off"));
+  useEffect(() => {
+    const section = document.getElementById("demo");
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry])=>{
+      if (entry && !entry.isIntersecting) {release();setState("off");}
+    });
+    observer.observe(section);
+    return ()=>observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (state === "on" && videoRef.current) videoRef.current.srcObject = stream.current;
@@ -160,8 +169,7 @@ export function UploadPreview({ onSample }: { onSample: () => void }) {
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function chooseFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+  function chooseFile(file?: File) {
     if (!file) return;
     removeFile();
     const extension = file.name.split(".").pop()?.toLowerCase();
@@ -186,14 +194,14 @@ export function UploadPreview({ onSample }: { onSample: () => void }) {
 
   return (
     <>
-      <div className="preview-stage">
+      <div className="preview-stage" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();chooseFile(e.dataTransfer.files[0]);}}>
         {media?.type === "image" && (
           <img key={media.url} src={media.url} alt="Preview of the selected image" onError={() => decodeFailed(media.url)} />
         )}
         {media?.type === "video" && (
           <video key={media.url} src={media.url} controls playsInline preload="metadata" aria-label="Preview of the selected video" onError={() => decodeFailed(media.url)} />
         )}
-        {!media && <EmptyPreview icon={<FileImage size={30} aria-hidden="true" />}>Choose an image or video to preview</EmptyPreview>}
+        {!media && <EmptyPreview icon={<FileImage size={30} aria-hidden="true" />}>Drop an image or video here, or choose a file</EmptyPreview>}
       </div>
       <div className="preview-controls upload-controls">
         <div className="upload-copy">
@@ -208,7 +216,7 @@ export function UploadPreview({ onSample }: { onSample: () => void }) {
           accept=".jpg,.jpeg,.png,.webp,.mp4,.webm"
           aria-label="Upload an image or video"
           aria-describedby="upload-formats"
-          onChange={chooseFile}
+          onChange={e=>chooseFile(e.target.files?.[0])}
         />
         <div className="upload-buttons">
           {media && <button type="button" className="button button--secondary" onClick={() => {
