@@ -1,0 +1,72 @@
+{
+  "description": "Trained model files used by backend_core/core. The deployable copies live in the Drive folder Models/ (one sub-folder per task); Model Outputs/ keeps the training run that produced them. Binary weights are not stored in Git (see .gitignore): scripts/download_weights.py copies them from Drive and checks their size. The small JSON files next to each model are committed because they define preprocessing, labels and thresholds.",
+  "drive_project_folder_id": "1th3v-C-ZbIj5bBT8pYuad5SpiiY6kAHb",
+  "files": [
+    {
+      "module": "face_detection",
+      "target": "backend_core/weights/face_detection/face_detection_yunet_2023mar.onnx",
+      "drive_path": "Models/Face Detection/face_detection_yunet_2023mar.onnx",
+      "drive_file_id": "1T13riR9shTGPw9pE67Cnd58twoEY3tc_",
+      "url": "https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet",
+      "bytes": 232589,
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "required": true,
+      "committed": true,
+      "content": "YuNet face detector (pre-trained, OpenCV model zoo, MIT licence). Small enough to keep in Git."
+    },
+    {
+      "module": "emotion_detection",
+      "target": "backend_core/weights/emotion_detection/emotion_efficientnet_b0.pt",
+      "drive_path": "Models/Emotion Detection/emotion_efficientnet_b0.pt",
+      "drive_file_id": "1bAdYxILpclt38TeOjQctSq50m6lRYoHU",
+      "bytes": 16365519,
+      "required": true,
+      "content": "EfficientNet-B0 state dict, 7 classes, best epoch 17 (validation macro F1 0.6990)",
+      "drive_path_fallback": "Model Outputs/Emotion Detection/emotion_model/emotion_efficientnet_b0.pt"
+    },
+    {
+      "module": "emotion_detection",
+      "target": "backend_core/weights/emotion_detection/emotion_efficientnet_b0_ts.pt",
+      "drive_path": "Models/Emotion Detection/emotion_efficientnet_b0_ts.pt",
+      "drive_file_id": "1nLbblxxlqWSYIpVaROTIdWOv9SdrK-ue",
+      "bytes": 16927410,
+      "required": false,
+      "content": "TorchScript copy of the same model (optional, not used by core/)",
+      "drive_path_fallback": "Model Outputs/Emotion Detection/emotion_model/emotion_efficientnet_b0_ts.pt"
+    },
+    {
+      "module": "anti_spoofing",
+      "target": "backend_core/weights/anti_spoofing/best.pt",
+      "drive_path": "Models/Anti-Spoofing/best.pt",
+      "drive_file_id": "10jBqodUUCpiMp5ZRldzheq8gDSA-k6wW",
+      "bytes": 111965477,
+      "required": true,
+      "slim": true,
+      "content": "ResNet-18 checkpoint (model_state_dict + optimizer state), best epoch 13 by validation ACER. --slim keeps only model_state_dict (about 45 MB)",
+      "drive_path_fallback": "Model Outputs/Anti-Spoofing/anti_spoofing_model/best.pt",
+      "sha256": "4498bb41e34d8d8759d7c562556a8479a14530b2b623698e505859e839052de8",
+      "verified": "2026-11-26: loads in core/liveness.py with strict=True; keys model_state_dict + optimizer_state_dict + history + configs; fc = Linear(512, 2); epoch 13, threshold 0.7810383439064026"
+    },
+    {
+      "module": "face_recognition",
+      "target": "backend_core/weights/face_recognition/face_embedder_best.pt",
+      "drive_path": "Models/Face Recognition/face_embedder_best.pt",
+      "drive_file_id": null,
+      "bytes": null,
+      "required": true,
+      "content": "Embedding backbone exported by 02_face_recogition_verification_data_training.ipynb (not trained yet: add the Drive file id after training)",
+      "drive_path_fallback": "Model Outputs/Face Recognition/verification_data/deploy/face_embedder_best.pt"
+    },
+    {
+      "module": "face_recognition",
+      "target": "backend_core/weights/face_recognition/deploy_config.json",
+      "drive_path": "Models/Face Recognition/deploy_config.json",
+      "drive_file_id": null,
+      "bytes": null,
+      "required": true,
+      "content": "Architecture, normalisation, CLAHE settings, similarity metric and threshold of the exported embedder",
+      "drive_path_fallback": "Model Outputs/Face Recognition/verification_data/deploy/deploy_config.json"
+    }
+  ],
+  "drive_models_folder_id": "11D54im-I6zyKaXs1SxjtmgifiuV-Wkel"
+}

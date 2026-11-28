@@ -1,0 +1,105 @@
+# =============================================================================
+# Backend-Core configuration: the single place to tune the system.
+# Paths are relative to the repository root unless they are absolute.
+# Every value that comes from a training run cites the file it was taken from,
+# so the number in the report and the number used at runtime are the same.
+# =============================================================================
+
+device: auto                     # auto | cpu | cuda
+
+paths:
+  weights_dir: backend_core/weights
+  registry_dir: backend_core/registry_data
+  # Google Drive project folder (only used by scripts/download_weights.py)
+  drive_project_root: /content/drive/MyDrive/Facial_Recognition_with_Emotion_and_Liveliness
+
+# -----------------------------------------------------------------------------
+# 1. Face detection (pre-trained OpenCV detector). Detection is allowed to be
+#    pre-trained: the brief restricts the recognition, liveness and emotion models,
+#    which are all trained by the team.
+# -----------------------------------------------------------------------------
+detector:
+  backend: auto                  # auto | yunet | haar   (auto = YuNet if its file exists, else Haar)
+  model_path: backend_core/weights/face_detection/face_detection_yunet_2023mar.onnx
+  score_threshold: 0.8           # YuNet confidence needed to accept a face
+  max_side: 640                  # YuNet runs on a copy whose longer side is at most this (close-up faces)
+  scale_factor: 1.1              # Haar only
+  min_neighbors: 5               # Haar only
+  min_face_size: 60              # pixels; smaller detections are ignored
+  align_eyes: true               # rotate so the two eyes are level (no rotation if eyes are not found)
+
+# -----------------------------------------------------------------------------
+# 2. Liveness (anti-spoofing): ResNet-18 trained by the team on LCC-FASD.
+#    Source: weights/anti_spoofing/model_config.json and threshold.json
+# -----------------------------------------------------------------------------
+liveness:
+  enabled: true
+  weights: backend_core/weights/anti_spoofing/best.pt
+  model_config: backend_core/weights/anti_spoofing/model_config.json
+  threshold_file: backend_core/weights/anti_spoofing/threshold.json
+  labels: backend_core/weights/anti_spoofing/labels.json   # 0 spoof, 1 real (checked against model_config.json)
+  resize_backend: pil            # confirmed by Pahan (26/11/2026): torchvision.transforms.Resize before ToTensor,
+                                 # i.e. on the PIL image; "pil" reproduces it exactly (test_preprocessing.py)
+  threshold_override: null       # null = use threshold.json (0.7810, minimum validation ACER)
+  crop_margin: 0.25              # extra context around the face box; LCC-FASD crops include some background
+
+# -----------------------------------------------------------------------------
+# 3. Face recognition (open-set verification): embedding network trained by the
+#    team (softmax and triplet approaches compared in the training notebooks).
+#    Source: weights/face_recognition/deploy_config.json (written by
+#    training/face_recognition/02_face_recogition_verification_data_training.ipynb)
+# -----------------------------------------------------------------------------
+recognition:
+  weights: backend_core/weights/face_recognition/face_embedder_best.pt
+  deploy_config: backend_core/weights/face_recognition/deploy_config.json
+  threshold_override: null       # null = use score_threshold from deploy_config.json
+  similarity_override: null      # null = use the metric chosen on validation (cosine or euclidean)
+  flip_tta: true                 # average the embedding of the face and its mirror image (as in training)
+  crop_margin: 0.0               # the Kaggle face crops are tight
+
+# -----------------------------------------------------------------------------
+# 4. Emotion: EfficientNet-B0 trained by the team on the 7-class emotion dataset.
+#    Source: weights/emotion_detection/model_config.json, preprocessing_config.json
+# -----------------------------------------------------------------------------
+emotion:
+  enabled: true
+  weights: backend_core/weights/emotion_detection/emotion_efficientnet_b0.pt
+  model_config: backend_core/weights/emotion_detection/model_config.json
+  labels: backend_core/weights/emotion_detection/labels.json   # class id -> emotion, the only source of the order
+  emotions_table: backend_core/registry_data/emotions.csv     # display name, description, icon; ID must match labels.json
+  crop_margin: 0.1               # FER style crops are tight around the face
+  # Must match the preprocessing used when the deployed model was trained:
+  # grey -> 224 x 224 bicubic -> grey copied to 3 channels -> ImageNet normalisation.
+  input_size: 224
+  resample: bicubic
+  apply_clahe: false             # set true only for a model retrained on the CLAHE processed data
+
+# -----------------------------------------------------------------------------
+# 5. Enrollment of new members
+# -----------------------------------------------------------------------------
+enrollment:
+  frames: 5                      # images captured per new member
+  min_live_frames: 4             # at least this many must pass the liveness check
+  duplicate_check: true          # reject a new member who already matches an enrolled identity
+  store_reference_image: false   # never store photos of real people in the repository
+
+# -----------------------------------------------------------------------------
+# 6. Real-time webcam use (core/realtime.py)
+#    A decision is reported only when at least min_agree of the last `window`
+#    frames support it; liveness uses the mean P(real) over the window.
+# -----------------------------------------------------------------------------
+smoothing:
+  window: 7                      # frames kept (about 0.5 s at 15 FPS)
+  min_agree: 4                   # frames that must agree before a result is shown
+
+# -----------------------------------------------------------------------------
+# 7. Attendance log (core/attendance.py); personal data, ignored by Git
+# -----------------------------------------------------------------------------
+attendance:
+  enabled: true
+  file: backend_core/registry_data/attendance_log.csv
+  cooldown_minutes: 30           # the same person is not logged twice within this time
+
+logging:
+  level: INFO
+  file: null                     # e.g. backend_core/registry_data/pipeline.log

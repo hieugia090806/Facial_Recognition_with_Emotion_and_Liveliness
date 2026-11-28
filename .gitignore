@@ -1,0 +1,38 @@
+# ---- Data: never commit datasets, archives or photos of real people --------
+data/
+*.zip
+*.tar
+*.tar.gz
+*.7z
+_fr_work/
+**/Data Processed/
+**/Model Outputs/
+
+# ---- Trained weights: fetched by backend_core/scripts/download_weights.py ---
+# (JSON configs, labels and thresholds next to the weights ARE committed)
+backend_core/weights/**/*.pt
+backend_core/weights/**/*.pth
+backend_core/weights/**/*.ckpt
+backend_core/weights/**/*.bin
+!backend_core/weights/face_detection/*.onnx
+
+# ---- Registry: embeddings of enrolled people are personal data -------------
+backend_core/registry_data/*
+!backend_core/registry_data/.gitkeep
+!backend_core/registry_data/emotions.csv
+
+# ---- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+*.egg-info/
+
+# ---- Editors and OS ---------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

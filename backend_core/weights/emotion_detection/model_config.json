@@ -1,0 +1,32 @@
+{
+  "arch": "efficientnet_b0",
+  "weights_file": "emotion_efficientnet_b0.pt",
+  "torchscript_file": "emotion_efficientnet_b0_ts.pt",
+  "input_size": 224,
+  "normalize_mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "normalize_std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "output": "softmax over labels.json order",
+  "best_epoch": 17,
+  "best_val_macro_f1": 0.6989694316798343,
+  "training": {
+    "arch": "efficientnet_b0",
+    "epochs": 20,
+    "batch": 64,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "label_smoothing": 0.1,
+    "val_fraction": 0.1,
+    "seed": 42,
+    "image_size": 224
+  },
+  "torch": "2.14.1+cu130",
+  "exported": "2026-11-22T05:39:16+00:00"
+}

@@ -1,0 +1,20 @@
+# Backend-Core runtime (tested with Python 3.10 to 3.13)
+torch>=2.1
+torchvision>=0.16
+opencv-python>=4.8        # cv2.FaceDetectorYN (YuNet) needs OpenCV 4.8 or later
+numpy>=1.24
+pillow>=10.0
+pyyaml>=6.0
+
+# Weights download outside Colab
+gdown>=5.0
+
+# Training and EDA notebooks
+pandas>=2.0
+scikit-learn>=1.3
+scipy>=1.10
+matplotlib>=3.7
+tqdm>=4.65
+
+# Tests
+pytest>=7.4

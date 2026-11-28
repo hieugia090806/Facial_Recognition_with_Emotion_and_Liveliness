@@ -1,57 +1,81 @@
 # Backend-Core
 
-All model and business logic of the system. No interface code lives here: the interface in `Frontend-GUI` only calls the pipeline in `core/`.
+All model and business logic of the system. No interface code lives here: the interface in `frontend_gui` only calls the public API of `core/pipeline.py`.
 
 ## What this part does
 
-For every input photo, the backend:
+For every input frame the backend:
 
-1. detects and aligns the face,
-2. checks that the face is live (anti-spoofing),
-3. identifies the person (face verification) and reads the emotion,
-4. if the person is unknown, can enroll them as a new member.
+1. detects the face and levels the eyes (`core/detector.py`),
+2. checks that the face is live (`core/liveness.py`); a spoof stops the run,
+3. turns the face into an embedding and compares it with every enrolled identity (`core/recognizer.py`, `core/registry.py`),
+4. reads the emotion of the same live face, for display only (`core/emotion.py`),
+5. enrolls an unknown person on request, and rejects a person who is already enrolled,
+6. on a webcam stream, reports a decision only when several frames agree and writes one attendance row per check-in (`core/realtime.py`, `core/attendance.py`).
 
-Python code runs in Google Colab. Data, trained weights and lookup tables live on Google Drive; code and settings live in this repository.
+Results: `VERIFIED` (ID, name, status, score), `NOT FOUND`, `SPOOF`, `NO FACE`, and during enrollment `REGISTERED` or `USER ALREADY EXISTS`.
 
 ## Folder structure
 
-| Folder | Purpose |
+| Folder | Content |
 |---|---|
-| `configs/` | `config.yaml`: thresholds, paths, number of enrollment frames. The single place to tune the system. |
-| `core/` | Inference pipeline, one module per job: `detector`, `liveness`, `recognizer`, `emotion`, `registry`, `schemas`, `config`, `logger`, and `pipeline` (the only entry point used by the interface). |
-| `training/` | Notebooks and scripts for EDA, pre-processing, training and evaluation, one per task (for example `Face_Recognition.ipynb`, `Anti_Spoofing.ipynb`). |
-| `weights/` | Small trained weights. Each file must stay under 100 MB; larger files go to Google Drive. |
-| `registry_data/` | Local index of enrolled users and embeddings. No raw photos. |
-| `scripts/` | Helper tools, such as `extract_dataset.py` and `demo_cli.py`. |
-| `tests/` | Unit tests for `core/`. |
+| `configs/config.yaml` | Every tunable value: paths, thresholds, crop margins, enrollment frames. Thresholds default to the values fitted on validation data and saved next to each model. |
+| `core/` | Inference package. `pipeline.py` (the only entry point), `detector.py`, `liveness.py`, `recognizer.py`, `emotion.py`, `registry.py`, `realtime.py` (frame smoothing), `attendance.py` (check-in log with cooldown), `labels.py` (class id dictionaries and their consistency checks), `preprocessing.py` (one function per model, identical to training), `architectures.py` (network definitions copied from the training notebooks), `schemas.py`, `config.py`, `logger.py`. |
+| `training/` | One folder per task with the notebooks in run order: `01_*_eda`, `02_*_data_process`, `02_*_training`. `results/` holds the metrics and figures of each trained model, copied from `Model Outputs` on Drive. |
+| `weights/` | One folder per model with its `model_config.json`, labels and threshold (committed) and the weight file (downloaded, not committed). `weights_manifest.json` lists every weight file with its Drive location and size. |
+| `registry_data/` | `emotions.csv` (fixed emotion table). At runtime also `identities.csv`, `embeddings/` and `attendance_log.csv`, which are personal data and are ignored by Git. No photos are stored. |
+| `scripts/` | `download_weights.py`, `extract_dataset.py`, `demo_cli.py`, `enroll_from_folder.py`, `evaluate_pipeline.py` (end-to-end accuracy for known, unknown and spoof faces, and time per frame). |
+| `tests/` | `pytest` suite. It builds small random models in the exact checkpoint formats, so it runs without the real weights. |
 
-Some folders are empty for now and appear once the first file is added.
+## Quick start
 
-## Pipeline order
+```bash
+pip install -r requirements.txt
+python -m backend_core.scripts.download_weights          # in Colab, after drive.mount
+python -m pytest                                          # 39 tests
+python -m backend_core.scripts.demo_cli verify --webcam 0
+```
 
-`pipeline.verify(image)` runs the modules in a fixed order:
+From Python or the GUI:
 
-1. `detector`: find one face, align and crop it (for example 112x112).
-2. `liveness`: a spoof stops the run with the result SPOOF.
-3. `recognizer`: make an embedding and compare it with the identities table (cosine similarity).
-4. `emotion`: predict the emotion of the same live face.
+```python
+from backend_core.core import verify, enroll
+result = verify(frame_rgb)                # result.status, result.name, result.liveness, result.emotion
+enroll("Nguyen Van A", five_frames_rgb)   # REGISTERED or USER ALREADY EXISTS
 
-Results: VERIFIED (ID, name, status, score), NOT FOUND, SPOOF, USER ALREADY EXISTS (during enrollment).
+# webcam loop: smoothed decision + attendance log
+from backend_core.core import Pipeline, RealtimeSession
+session = RealtimeSession(Pipeline())
+res = session.process(frame_bgr, bgr=True)  # res.status (CHECKING until frames agree), res.name, res.emotion_icon, res.check_in
+```
 
-## Lookup tables (on Google Drive)
+## Models
 
-- `identities.csv`: ID, Name, Image, Status (`old member` or `new member`), embedding file.
-- `emotions.csv`: ID, label, description.
+| Task | Model | Trained by the team on | Selected by | Test result | Evidence |
+|---|---|---|---|---|---|
+| Face detection | YuNet (pre-trained OpenCV detector) | not trained | | | `weights/face_detection/` |
+| Liveness | ResNet-18, layer4 and fc fine tuned | LCC-FASD, 8,299 training images | lowest validation ACER, threshold 0.7810 | ACER 0.0859, AUC 0.9584, APCER 0.0413, BPCER 0.1306 | `training/anti_spoofing/results/evaluation_results.json` |
+| Emotion | EfficientNet-B0, fully fine tuned | 25,134 training images, 7 classes | best validation macro F1 (epoch 17) | accuracy 0.7041, macro F1 0.6862 | `training/emotion_detection/results/metrics.json`, `02_emotion_detection_data_training.ipynb` |
+| Face recognition | iResNet or MobileFaceNet embedding, softmax and triplet compared | Kaggle classification data | best verification AUC on validation pairs | pending: not trained yet | `training/face_recognition/` |
 
-## Data
+The emotion model was trained by `training/emotion_detection/02_emotion_detection_data_training.ipynb` on the images written by `02_emotion_detection_data_process.ipynb` (both by Pham Dinh Duc Anh), with the preprocessing in `training/emotion_detection/emotion_pipeline.py`: grey, 224 x 224 bicubic, three equal channels, ImageNet normalisation, and 810 documented exclusions (blank images, conflicting labels, training copies of test images). `core/preprocessing.py` reproduces it exactly (tested: identical tensors and identical probabilities).
 
-The dataset is not stored in this repository. It lives on Google Drive in three folders: Face Recognition, Emotion Detection and Anti-Spoofing. In Colab, mount Drive, copy the folder you need to `/content/data` and extract it there; this is much faster than reading files from Drive one by one.
+## Label dictionaries (class id -> name)
+
+The class order is fixed by training and is read only from the `labels.json` exported with each model. Other files that repeat the labels are checked against it when the model loads, and a mismatch stops the backend with `LabelError`.
+
+| Model | Source of truth | Order | Checked against |
+|---|---|---|---|
+| Emotion | `weights/emotion_detection/labels.json` | 0 angry, 1 disgusted, 2 fearful, 3 happy, 4 neutral, 5 sad, 6 surprised | `registry_data/emotions.csv` (display name, description, icon), number of model outputs, `emotion_pipeline.LABELS` (test) |
+| Liveness | `weights/anti_spoofing/labels.json` | 0 spoof, 1 real | `class_mapping` and `real_class_index` in `model_config.json`, `positive_class_index` in `threshold.json` |
+| Face recognition | `registry_data/identities.csv` at runtime (`label_map.json` is used only during training) | enrolment order | not applicable |
+
+To change a display name or an icon, edit `emotions.csv`. Never change the order or an ID by hand: that requires retraining.
 
 ## Working rules
 
 - Work on the `develop` branch and open pull requests; never push directly to `main`.
-- One person per notebook or script to avoid merge conflicts.
-- Clear all notebook outputs before committing (Colab: Edit, Clear all outputs).
-- Never commit datasets, zip files, personal photos or embeddings.
-- Put reusable code in `.py` files and import it from notebooks.
+- Clear notebook outputs before committing, except EDA notebooks whose outputs are evidence for the report.
+- Never commit datasets, zip files, photos of real people, embeddings or weight files; weights are fetched with `scripts/download_weights.py`.
 - Change thresholds only in `configs/config.yaml`, and tell the team.
+- After retraining a model, copy its new JSON files into `weights/<task>/` and update `weights_manifest.json` (size and Drive file id).

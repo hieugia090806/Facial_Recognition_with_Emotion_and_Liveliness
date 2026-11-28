@@ -75,24 +75,46 @@ Input (image / video / webcam)
 
 ```
 Facial_Recognition_with_Emotion_and_Liveliness/
-├── data/                  # Datasets (not tracked by Git, see Dataset)
-├── models/                # Trained weights (not tracked by Git)
-├── notebooks/             # Exploration, training and evaluation notebooks
-├── src/
-│   ├── detection/         # Face detection and alignment
-│   ├── recognition/       # Face embedding and matching
-│   ├── emotion/           # Emotion classification
-│   ├── liveness/          # Anti-spoofing
-│   └── utils/             # Shared helpers
-├── configs/               # Experiment and inference configuration
-├── scripts/               # download_data.py, train.py, evaluate.py, demo.py
-├── results/               # Figures, metrics and logs
+├── README.md
 ├── requirements.txt
-├── .gitignore
-└── README.md
+├── pytest.ini
+├── documents/                     # brief, EDA reports, architecture documents (PDF)
+├── backend_core/                  # MODELS + LOGIC ONLY
+│   ├── configs/config.yaml        # every threshold, path and setting
+│   ├── core/                      # inference package; pipeline.py is the only entry point
+│   │   ├── pipeline.py            # verify(image), enroll(name, images)
+│   │   ├── detector.py            # YuNet face detection + eye alignment
+│   │   ├── liveness.py            # ResNet-18 anti-spoofing gate
+│   │   ├── recognizer.py          # face embedding + cosine / Euclidean matching
+│   │   ├── emotion.py             # EfficientNet-B0, 7 emotions
+│   │   ├── registry.py            # identities.csv + embeddings (no photos)
+│   │   ├── preprocessing.py       # one function per model, identical to training
+│   │   ├── architectures.py       # network definitions from the training notebooks
+│   │   └── schemas.py, config.py, logger.py
+│   ├── training/                  # notebooks in run order, one folder per task
+│   │   ├── face_recognition/      # 01a-01d EDA, 02 process, 02 training (softmax vs triplet)
+│   │   ├── emotion_detection/     # 01 EDA, 02 process, emotion_pipeline.py, results/
+│   │   └── anti_spoofing/         # 01 EDA, 02 process, results/
+│   ├── weights/                   # model configs, labels, thresholds (+ downloaded weights)
+│   ├── registry_data/             # emotions.csv; enrolled users at runtime (not in Git)
+│   ├── scripts/                   # download_weights, extract_dataset, demo_cli, enroll_from_folder
+│   └── tests/                     # pytest suite (runs without the real weights)
+└── frontend_gui/                  # SCREEN + CAMERA ONLY
+    ├── ui/
+    ├── camera/
+    └── assets/
 ```
 
-> The layout above is the intended structure. Adjust it to match the final contents of the repository.
+Datasets and models stay on Google Drive, in the shared folder `Facial_Recognition_with_Emotion_and_Liveliness/` (see `FOLDER_GUIDE.md` there):
+
+| Drive folder | Content |
+|---|---|
+| `Face Recognition/`, `Emotion Detection/`, `Anti-Spoofing/` | original datasets (read only) |
+| `Data Processed/` | processed images only, same tree and file names as the raw data |
+| `Model Outputs/` | everything the notebooks produce: EDA tables, manifests, checkpoints, curves, evaluation results |
+| `Models/` | final deployable models only, one sub-folder per task (weights + config, labels, threshold) |
+
+Weight files are copied from `Models/` into `backend_core/weights/` with `python -m backend_core.scripts.download_weights`.
 
 ## Getting Started
 
@@ -156,63 +178,66 @@ data/
 
 ## Usage
 
-### Train
+### Get the trained weights
 
 ```bash
-python scripts/train.py --config configs/emotion.yaml
-python scripts/train.py --config configs/liveness.yaml
+# In Colab after drive.mount('/content/drive'), or with Google Drive for desktop
+python -m backend_core.scripts.download_weights
 ```
 
-### Evaluate
+### Train
+
+Run the notebooks in `backend_core/training/<task>/` in numeric order on a Colab GPU runtime: EDA (`01_*`), data processing (`02_*_data_process`), then training (`02_*_training`).
+
+### Test
 
 ```bash
-python scripts/evaluate.py --task recognition --weights models/recognition.pt
-python scripts/evaluate.py --task emotion --weights models/emotion.pt
-python scripts/evaluate.py --task liveness --weights models/liveness.pt
+python -m pytest
 ```
 
 ### Run the demo
 
 ```bash
-# Webcam
-python scripts/demo.py --source 0
-
-# Image or video file
-python scripts/demo.py --source path/to/file.mp4
+python -m backend_core.scripts.demo_cli verify --webcam 0
+python -m backend_core.scripts.demo_cli verify --image path/to/photo.jpg
+python -m backend_core.scripts.demo_cli enroll --name "Nguyen Van A" --images a1.jpg a2.jpg a3.jpg a4.jpg a5.jpg
 ```
 
-The demo draws a bounding box on each face with the identity, emotion and liveness result.
+The webcam demo draws a box on the face with the result, the liveness score and the emotion.
 
 ## Models and Methodology
 
 | Component | Approach | Notes |
 |-----------|----------|-------|
-| Face detection | Pre-trained detector (e.g. MTCNN, RetinaFace or MediaPipe) | Provides boxes and landmarks for alignment |
-| Face recognition | CNN embedding with cosine similarity matching | Threshold selected on a validation set |
-| Emotion recognition | CNN with transfer learning from a pre-trained backbone | Fine-tuned on the emotion subset |
-| Liveness detection | Binary CNN classifier on live versus spoof samples | Trained with augmentation to improve generalisation |
+| Face detection | YuNet, pre-trained OpenCV detector (Haar cascade fallback on OpenCV 4) | Five landmarks; the eyes are used to level the face |
+| Liveness detection | ResNet-18 (He et al. 2016) with transfer learning, layer4 and fc fine tuned | Class weighted cross entropy; threshold chosen by the lowest validation ACER |
+| Face recognition | 512 dimensional embedding from iResNet (Deng et al. 2019) or MobileFaceNet (Chen et al. 2018); softmax classification and triplet loss (Schroff et al. 2015) compared | Cosine similarity and Euclidean distance compared by ROC AUC; threshold from Youden's J on validation pairs |
+| Emotion recognition | EfficientNet-B0 (Tan and Le 2019), fully fine tuned | Label smoothing 0.1; best epoch by validation macro F1 |
 
-**Training setup:** data split into training, validation and test sets with no identity overlap between splits; augmentation (flip, rotation, brightness); Adam optimiser with a learning-rate schedule. Fill in the final hyperparameters below.
+| Hyperparameter | Liveness | Emotion | Face recognition |
+|----------------|----------|---------|------------------|
+| Backbone | ResNet-18 | EfficientNet-B0 | iResNet / MobileFaceNet |
+| Input size | 224 x 224 RGB | 224 x 224 (grey copied to 3 channels) | 64 x 64 RGB, CLAHE |
+| Batch size | 32 | 64 | see notebook |
+| Learning rate | 1e-4 (AdamW) | 1e-3 | see notebook |
+| Epochs | 15 (best 13) | 20 (best 17) | see notebook |
 
-| Hyperparameter | Value |
-|----------------|-------|
-| Backbone | _TBD_ |
-| Input size | _TBD_ |
-| Batch size | _TBD_ |
-| Learning rate | _TBD_ |
-| Epochs | _TBD_ |
+Sources: `backend_core/weights/anti_spoofing/TRAINING_SUMMARY.md`, `backend_core/weights/emotion_detection/model_config.json`, `backend_core/training/face_recognition/02_face_recogition_classication_data_training.ipynb`.
 
 ## Results
 
-Replace the placeholders with measured results from the test set.
+Test set results of the trained models (threshold fixed on validation data, never refitted on test data).
 
-| Task | Metric | Result |
-|------|--------|--------|
-| Recognition | Accuracy / Verification AUC | _TBD_ |
-| Emotion | Accuracy / Macro F1 | _TBD_ |
-| Liveness | Accuracy / EER / APCER / BPCER | _TBD_ |
+| Task | Metric | Result | Source |
+|------|--------|--------|--------|
+| Liveness | ACER / APCER / BPCER | 0.0859 / 0.0413 / 0.1306 | `backend_core/training/anti_spoofing/results/evaluation_results.json` |
+| Liveness | AUC / EER | 0.9584 / 0.0797 | same file |
+| Emotion | Accuracy / macro F1 | 0.7041 / 0.6862 (7,145 test images) | `backend_core/training/emotion_detection/results/metrics.json` |
+| Recognition | Verification AUC | _pending: model not trained yet_ | `Model Outputs/Face Recognition/verification_data/verification_report.json` |
 
-Figures such as confusion matrices, ROC curves and demo screenshots are stored in `results/`.
+Accuracy alone is misleading for liveness: 95.9% of the test images are spoofs, so a model that always answers "spoof" would reach about 96% accuracy while rejecting every real face. ACER, AUC and EER are therefore the main liveness metrics (ISO/IEC 30107-3).
+
+Figures (confusion matrices, ROC curve, training curves) are in `backend_core/training/<task>/results/`.
 
 ## Limitations and Ethical Considerations
 
@@ -235,8 +260,16 @@ Generative AI tools were used in this project in accordance with the unit's poli
 
 ## References
 
-1. Add the papers, datasets and libraries used, in Harvard (Swinburne) style.
-
+- Chen, S, Liu, Y, Gao, X & Han, Z 2018, 'MobileFaceNets: efficient CNNs for accurate real-time face verification on mobile devices', in *Biometric Recognition, CCBR 2018*, Springer, pp. 428-438.
+- Deng, J, Guo, J, Xue, N & Zafeiriou, S 2019, 'ArcFace: additive angular margin loss for deep face recognition', in *Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition*, pp. 4690-4699.
+- He, K, Zhang, X, Ren, S & Sun, J 2016, 'Deep residual learning for image recognition', in *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition*, pp. 770-778.
+- ISO/IEC 2023, *ISO/IEC 30107-3:2023 Information technology: biometric presentation attack detection, part 3: testing and reporting*, International Organization for Standardization, Geneva.
+- Schroff, F, Kalenichenko, D & Philbin, J 2015, 'FaceNet: a unified embedding for face recognition and clustering', in *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition*, pp. 815-823.
+- Tan, M & Le, Q 2019, 'EfficientNet: rethinking model scaling for convolutional neural networks', in *Proceedings of the 36th International Conference on Machine Learning*, PMLR 97, pp. 6105-6114.
+- Timoshenko, D, Simonchik, K, Shutov, V, Zhelezneva, P & Grishkin, V 2019, 'Large crowdcollected facial anti-spoofing dataset', in *2019 Computer Science and Information Technologies (CSIT)*, Yerevan, pp. 123-126.
+- Viola, P & Jones, M 2001, 'Rapid object detection using a boosted cascade of simple features', in *Proceedings of the IEEE Computer Society Conference on Computer Vision and Pattern Recognition*, vol. 1, pp. I-511-I-518.
+- Wu, W, Peng, H & Yu, S 2023, 'YuNet: a tiny millisecond-level face detector', *Machine Intelligence Research*, vol. 20, no. 5, pp. 656-665.
+- Zuiderveld, K 1994, 'Contrast limited adaptive histogram equalization', in P Heckbert (ed.), *Graphics Gems IV*, Academic Press, San Diego, pp. 474-485.
 ## License
 
 Specify a licence (for example MIT) or state that the project is for academic use only.
