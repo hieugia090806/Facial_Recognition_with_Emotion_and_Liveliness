@@ -1,0 +1,14 @@
+<section class="fk-member" id="members" aria-labelledby="member-title">
+  <div class="micro">FACEKEY / MEMBER DESK</div><h2 id="member-title">Verify a member.</h2>
+  <p>Capture one frame or choose a photo. Verify sends it to your connected Python runtime. <a style='text-decoration:underline' href='https://colab.research.google.com/github/hieugia090806/Facial_Recognition_with_Emotion_and_Liveliness/blob/feature/interactive-lab-themes/frontend_gui/ui/FaceKey.ipynb'>Open in Colab ↗</a></p>
+  <div class="fk-grid"><div>
+    <div class="fk-stage"><span data-empty>No photo selected</span><video muted playsinline autoplay hidden></video><canvas hidden></canvas></div>
+    <div class="fk-tools"><button data-camera>Start webcam</button><button data-snap hidden>Capture photo</button><button data-stop hidden>Stop webcam</button><label>Upload image<input data-file type="file" accept="image/*"></label></div>
+  </div><div><button data-verify disabled>Verify photo</button>
+    <p role="status" data-status>Waiting for a photo.</p><dl data-details></dl>
+    <form hidden><label>New member name<input name="member" maxlength="80" required></label>
+    <label>Additional photos (optional, up to four)<input data-more type="file" multiple accept="image/*"></label>
+    <p>Register sends these photos and the verified frame to the backend to create your membership record.</p>
+    <button>Register member</button></form></div></div>
+</section>
+
