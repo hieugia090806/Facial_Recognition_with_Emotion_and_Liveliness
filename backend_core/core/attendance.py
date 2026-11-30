@@ -75,8 +75,14 @@ class AttendanceLog:
             self._last[identity_id] = now
             return CheckIn(True, now, identity_id, name, last)
 
-    def rows(self) -> list[dict]:
+    def rows(self, date: str | None = None, identity_id: str | None = None, limit: int | None = None) -> list[dict]:
+        """Check-ins, oldest first. ``date`` is YYYY-MM-DD (local date of the timestamp); ``limit`` keeps the newest."""
         if not self.path.exists():
             return []
         with open(self.path, newline="", encoding="utf-8") as fh:
-            return list(csv.DictReader(fh))
+            out = list(csv.DictReader(fh))
+        if date:
+            out = [r for r in out if r.get("timestamp", "").startswith(date)]
+        if identity_id:
+            out = [r for r in out if r.get("ID") == identity_id]
+        return out[-limit:] if limit else out

@@ -1,4 +1,4 @@
-# HANDOVER: Facial Recognition with Emotion & Liveness (state on 28/11/2026)
+# HANDOVER: Facial Recognition with Emotion & Liveness (state on 30/11/2026)
 
 This file lets a new Claude session (or a teammate) pick up the backend work without any earlier chat.
 It records the project rules, where everything lives, what is finished and verified, and the exact next steps.
@@ -96,29 +96,55 @@ backend_core/
     face_detection/              face_detection_yunet_2023mar.onnx (committed, 232,589 bytes)
     anti_spoofing/               best.pt (local, not in Git) + model_config, threshold, labels, preprocessing_config, TRAINING_SUMMARY.md
     emotion_detection/           emotion_efficientnet_b0.pt (local, not in Git) + labels, model_config, preprocessing_config, TRAINING_SUMMARY.md
-    face_recognition/            EMPTY (.gitkeep) until training is exported
+    face_recognition/            face_embedder_best.pt (local, not in Git) + deploy_config.json + TRAINING_SUMMARY.md
   registry_data/emotions.csv     ID,label,display,description,icon (0 angry ... 6 surprised); everything else here is personal data, ignored by Git
   scripts/
     download_weights.py   --only face_recognition|emotion_detection|anti_spoofing  [--optional] [--slim] [--drive-root PATH]
-    demo_cli.py           verify --image X | verify --webcam 0 | enroll --name N --images a b c | list | attendance
+    demo_cli.py           verify --image X | verify --webcam 0 | enroll --name N (--images a b c | --webcam 0) | list | remove --id | attendance [--date]
     enroll_from_folder.py <folder> [--max-images 10] [--detect]
     evaluate_pipeline.py  <eval_root with known/ unknown/ spoof/> [--enroll-images 3] [--out eval_results]
     extract_dataset.py
-  tests/                  39 tests, all passing (python -m pytest)
+  tests/                  55 tests, all passing with the real weights (8 real-model tests skip without them)
+  api/                    FastAPI server for the web frontend (server.py, adapters.py), contract in backend_core/API.md
   training/
     face_recognition/     01a..01d EDA, 02_..._classication_data_process, 02_..._classication_data_training,
                           02_..._verification_data_process, 02_..._verification_data_training (file names keep the typo "recogition/classication")
     emotion_detection/    01 EDA, 02_emotion_detection_data_process (Duc Anh), 02_emotion_detection_data_training (Duc Anh),
                           emotion_pipeline.py, results/
-    anti_spoofing/        01 EDA, 02_anti_spoofing_data_process (Hieu's version, to be replaced by Pahan's), results/
+    anti_spoofing/        01 EDA, 02_anti_spoofing_data_process + 02_anti_spoofing_data_training (Pahan, with outputs), results/
 ```
 
 **Lego design:** three bricks (face, anti-spoofing, emotion), each with its own contract, finished and
 tested alone, then joined in `core/pipeline.py`. Order inside `verify()`:
 detect -> liveness (SPOOF stops here) -> recognition (VERIFIED / NOT FOUND) -> emotion (display only).
-The GUI only calls `verify(image)`, `enroll(name, images)` and `RealtimeSession(pipeline).process(frame)`.
+The web GUI calls the HTTP API (`backend_core/API.md`), which wraps `verify`, `enroll`, `RealtimeSession.process` and the admin functions.
 
-## 6. Status of each brick (verified 26/11 to 28/11/2026)
+## 6. Status of each brick (verified 26/11 to 30/11/2026)
+
+**All three bricks are trained and verified with their real models (30/11). Backend code is COMPLETE (30/11, 21:00):
+FastAPI layer for the web frontend added and tested; 55 tests pass with the real weights. Hieu ran pytest on his PC:
+47 passed before the API was added. What is left is measurement, not code: end-to-end evaluation on real team photos
+(phase 4), the webcam / GUI session (phase 5), and the frontend adapter that calls the API (Ny's team or Claude).**
+
+### Backend API (added 30/11)
+- `backend_core/api/` (`server.py`, `adapters.py`): `python -m backend_core.api` -> http://127.0.0.1:8000 (`/docs`).
+  Endpoints: GET /api/health, /api/config, /api/emotions; POST /api/verify (one image), POST /api/stream/{session}/frame
+  (webcam, smoothed with FrameSmoother, writes attendance with cooldown), DELETE /api/stream/{session}; POST /api/enroll
+  (name + images); GET /api/identities (with check-in count and last check-in), DELETE /api/identities/{id};
+  GET /api/attendance?date&identity_id&limit. Responses contain `analysis` = the frontend's `AnalysisResult`
+  (`frontend_gui/web/src/analysis.ts`), plus `status`, `details`, `check_in`, `timings_ms`. Contract + TypeScript example:
+  `backend_core/API.md`. CORS allows the Vite ports 5173/4173 (`api` section of config.yaml). One lock around inference.
+- Core additions: `Pipeline.list_identities()`, `Pipeline.remove_identity(id)`, enrol message notes a duplicate NAME
+  (different face, different ID is allowed), `AttendanceLog.rows(date, identity_id, limit)`; `demo_cli enroll --webcam 0`
+  (captures 5 frames 0.6 s apart with pose hints), `demo_cli remove --id`, `demo_cli attendance --date`.
+- `tests/test_api.py` (8 tests, stub detector/liveness): AnalysisResult shape and normalised bounds, NOT FOUND -> enrol ->
+  VERIFIED, duplicate face -> USER ALREADY EXISTS, SPOOF withholds identity and emotion, NO FACE, stream CHECKING -> VERIFIED
+  with exactly one attendance row, identities and attendance endpoints, remove + 404, bad image 400, CORS.
+- Real-model smoke test of the running server (sandbox CPU): health shows all 4 models (iresnet34 cosine 0.1973, liveness
+  0.7810); an empty frame -> NO FACE; a low-resolution dataset face pasted on a grey canvas -> SPOOF (P(real) 0.005), and
+  enrolment with such frames -> ENROLL FAILED (spoof 2, no face 1): the liveness gate works. Real faces must be tested on
+  a webcam (phase 5).
+- requirements.txt: + fastapi, uvicorn, python-multipart, httpx.
 
 ### Brick 2: Anti-spoofing (task 32): backend DONE
 - `best.pt` placed locally: 111,965,477 bytes, sha256 `4498bb41e34d8d8759d7c562556a8479a14530b2b623698e505859e839052de8`.
@@ -127,10 +153,15 @@ The GUI only calls `verify(image)`, `enroll(name, images)` and `RealtimeSession(
 - Test results: ACER 0.0859, AUC 0.9584, APCER 0.0413, BPCER 0.1306, EER 0.0797 (7,580 test images).
 - Training used the original LCC-FASD crops; resize = torchvision `Resize` BEFORE `ToTensor` (confirmed by
   Pahan) = PIL bilinear, so `liveness.resize_backend: pil` in config.yaml. PIL vs tensor resize changes logits by 0.27 to 0.60.
-- Still to do: Pahan's two notebooks (`02_anti_spoofing_data_process.ipynb`, `02_anti_spoofing_data_training.ipynb`);
-  Pahan re-runs processing to restore `Data Processed/Anti-Spoofing/` (overwritten on 25/11 08:29 by Hieu's
-  notebook, which used INTER_AREA); webcam test; report limitations (9 people and 77 duplicate groups leak
-  between train and dev, threshold varied 0.02 to 0.90 across epochs, overfitting, flip only augmentation).
+- DONE 28/11 (Pahan): `02_anti_spoofing_data_process.ipynb` restored `Data Processed/Anti-Spoofing/` (18,827/18,827,
+  PIL bilinear 256 x 256 PNG, staged then published, old folder backed up in `Model Outputs/Anti-Spoofing/task32_restore/`);
+  manifest+config fingerprint `728daa...` equals the `data_id` stored in best.pt. `02_anti_spoofing_data_training.ipynb`
+  RE-EVALUATES the saved checkpoint (it resumes after epoch 15, so no retraining; the per-epoch log of the original run
+  is not in the notebook, only its history): all five test metrics and the confusion matrix [[6966, 300], [41, 273]]
+  reproduced with difference 0.0. Outputs in `Model Outputs/Anti-Spoofing/task32_reproduction/<run>/`. Both notebooks
+  are in the repo. Say "re-evaluated", not "retrained", in the report and interview.
+- Still to do: webcam test; report limitations (9 people and 77 duplicate groups leak between train and dev,
+  threshold varied 0.02 to 0.90 across epochs, overfitting, flip only augmentation).
 
 ### Brick 3: Emotion (task 33): backend DONE
 - `emotion_efficientnet_b0.pt` placed locally: 16,365,519 bytes, sha256 `fd03dca2357ea10f3f1e4160c5a44ebeca3c62ce1c913930f3585e84543aba30`.
@@ -148,7 +179,28 @@ The GUI only calls `verify(image)`, `enroll(name, images)` and `RealtimeSession(
 - Still to do: webcam test during integration; report discussion (section 7); first line of the process notebook
   says "Task __", set it to Task 28.
 
-### Brick 1: Face recognition (task 31): CLASSIFICATION DONE, verification notebook next
+### Brick 1: Face recognition (task 31): DONE and verified with the real model (30/11)
+- Verification notebook run by Minh Hoang on his RTX 3060 (30/11), no error. Pre-flight: 4 models, centroids and
+  thresholds all present. 69,101 verification images embedded (coverage 100 %). Exported **iresnet34_triplet + cosine**,
+  threshold **0.19727131724357605**, test AUC 0.9904, TAR @ FAR 1 % 0.9155, accuracy at val threshold 0.9621 (8,000
+  test_data trials). Files received in `C:\Users\DELL\Downloads\verification_full_outputs\` (+ zip 630 MB).
+- Backend check (Claude, 30/11): `face_embedder_best.pt` (102,167,417 bytes, sha256 `876aa024ec4690bc...a716dd0994`)
+  loads with strict=True; backend preprocessing equals the notebook's `preprocess_face` (max difference 0.0 on 4 image
+  sizes); re-scoring a processed test pair gives 0.6508 vs 0.6503 in the notebook (bf16 vs fp32); image vs mirror 0.9997;
+  enrolment + duplicate detection work (same face again -> matched, score 1.0; noise -> not matched). New
+  `tests/test_recognizer_real.py` (8 tests, skip without the weights): **47 tests pass**.
+- Added to the repo: `weights/face_recognition/deploy_config.json` + `TRAINING_SUMMARY.md`, manifest bytes/sha256,
+  `training/face_recognition/results/` (auc_summary.csv, roc_verification.png, score_distributions.png,
+  verification_report.json, coverage files), the executed verification notebook, README result rows.
+- DONE 30/11 (Hieu): face_embedder_best.pt copied into `backend_core\weights\face_recognition\`; both deploy files in
+  Drive `Models/Face Recognition/` (ids 1RKcJJ1PDNGWu47ZnqBT91uIlfrdBZHuh and 1L9GlpXyniQ6Eoz9rt3y_y2oUHPUAWYuK, written in
+  weights_manifest.json); verification outputs and the whole classification_data run (4 best + 4 last checkpoints,
+  centroids, histories, curves, summaries, val/test reports) uploaded to `Model Outputs/Face Recognition/` and checked
+  file by file against the local copies (sizes equal).
+- Note: the coverage table of section 2.7 shows "notebook for this split not run yet" for train/val/test only because the
+  process notebooks' coverage_audit.json files were not on Minh Hoang's disk; the data itself was complete (100 % of manifests).
+
+#### Classification run (27 to 28/11)
 - `02_face_recogition_classication_data_training.ipynb` FINISHED on 27 to 28/11 on Minh Hoang's PC (RTX 3060,
   Windows, project copy at `F:\Codex-notebook-runs\fun-x20`), NOT on Colab: 29/29 cells, no error, training 6 h 51 min
   (last session resumed from checkpoints). Data: 380,699 train images of 4,000 identities, 8,003 val, 8,000 test
@@ -212,7 +264,7 @@ The GUI only calls `verify(image)`, `enroll(name, images)` and `RealtimeSession(
    Alternative: run the verification notebook on that same PC (no upload needed first).
 2. Copy the 39 MB run notebook into `backend_core/training/face_recognition/` (evidence for the report).
 
-**Phase 2: verification notebook (Hieu)**
+**Phase 2: verification notebook (DONE 30/11)**
 3. Run `02_face_recogition_verification_data_training.ipynb` (28/11 version): Colab T4 or the RTX 3060 PC,
    `QUICK_TEST = False`. The pre-flight table must be all True and say "4 models".
 4. Outputs in `Model Outputs/Face Recognition/verification_data/`: auc_summary.csv, roc_verification.png,
@@ -221,7 +273,7 @@ The GUI only calls `verify(image)`, `enroll(name, images)` and `RealtimeSession(
 5. Check deploy_config.json: `score_threshold` not null, `similarity` cosine, `arch` iresnet34, `img_size` 64.
 6. Optional: put `verification_pairs_val.txt` under `Face Recognition/` before step 3 to get section 2.5b results.
 
-**Phase 3: plug the face model into the backend**
+**Phase 3: plug the face model into the backend (DONE 30/11 except the manual copies listed in section 6)**
 8. Copy ONLY face_embedder_best.pt + deploy_config.json to `Models/Face Recognition/`; put them in
    `backend_core/weights/face_recognition/` (or `python backend_core/scripts/download_weights.py --only face_recognition`).
 9. Claude: add file id, bytes, sha256 to weights_manifest.json; keep deploy_config.json in the repo; create
@@ -233,7 +285,7 @@ The GUI only calls `verify(image)`, `enroll(name, images)` and `RealtimeSession(
 11. Registry: `python -m backend_core.scripts.enroll_from_folder <folder> --max-images 5`, then `demo_cli list`;
     enrolling the same face again must give USER ALREADY EXISTS.
 
-**Phase 4: integration**
+**Phase 4: integration (code DONE 30/11: API + tests; measurement still to do)**
 12. Build `eval_set/known/<person>/`, `eval_set/unknown/<person>/`, `eval_set/spoof/` (LCC-FASD spoof test images).
 13. `python -m backend_core.scripts.evaluate_pipeline eval_set --enroll-images 3 --out eval_results`
     -> per_image.csv, summary.json (VERIFIED rate, NOT FOUND rate, SPOOF rate, timings). Targets: result within 2 s, at least 15 FPS.
@@ -251,7 +303,9 @@ The GUI only calls `verify(image)`, `enroll(name, images)` and `RealtimeSession(
 19. Sheet: task 31 Completed with numbers; tasks 32 and 33 webcam results; add task 35 "Integrate the three bricks".
 20. Report, face section: softmax vs triplet, cosine vs Euclidean, ROC / AUC, threshold choice, hyperparameters
     (hyperparameters.json), losses, the trial-pairs explanation.
-21. Hand the GUI team a short usage example of verify / enroll / RealtimeSession.
+21. DONE: `backend_core/API.md` (endpoints, response format, TypeScript adapter). Still to do: the frontend adapter in
+    `frontend_gui/web` (send a webcam frame every ~300 ms to /api/stream/{session}/frame, Register wizard -> /api/enroll,
+    History -> /api/attendance, People -> /api/identities).
 
 **Phase 7: GitHub (only when Hieu allows)**
 22. Branch `feature/backend-core` from `develop`, commits per brick, PR into develop. Before committing: no .pt,
@@ -261,8 +315,9 @@ The GUI only calls `verify(image)`, `enroll(name, images)` and `RealtimeSession(
 pytest passes; evaluate_pipeline summary exists; webcam table covers the 4 scenarios; README, sheet and report
 evidence updated; merged into develop (when allowed).
 
-**Waiting on teammates:** Pahan's two anti-spoofing notebooks and the Anti-Spoofing Data Processed restore;
-Duc Anh's emotion report section (his data restore is DONE). Minh Hoang: the classification outputs on his F: drive.
+**Waiting on teammates:** Duc Anh's emotion report section; the frontend adapter (Ny's team, unless Claude is asked);
+each member's photos for the phase 4 evaluation (8 face photos each, plus unknown and spoof photos). Pahan's notebooks,
+the data restores and all Drive uploads are DONE.
 
 ## 9. Known pitfalls (learned the hard way)
 
@@ -287,12 +342,13 @@ Duc Anh's emotion report section (his data restore is DONE). Minh Hoang: the cla
 
 ```bash
 pip install -r requirements.txt
-python -m pytest                                   # 39 tests
+python -m pytest                                   # 55 tests
 python backend_core/scripts/download_weights.py   # all required weights (or --only <module>)
 python -m backend_core.scripts.demo_cli verify --image some_face.jpg
+python -m backend_core.scripts.demo_cli enroll --name "Hieu" --webcam 0
 python -m backend_core.scripts.demo_cli verify --webcam 0
+python -m backend_core.api                          # API for the web GUI on http://127.0.0.1:8000 (/docs)
 ```
-Recognition will not work until the face model is exported (Brick 1).
 
 ## 11. Config values worth knowing (backend_core/configs/config.yaml)
 

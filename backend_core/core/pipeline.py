@@ -143,10 +143,24 @@ class Pipeline:
                 return EnrollResult(Status.USER_ALREADY_EXISTS, identity_id=match.identity_id, name=match.name,
                                     frames_used=len(crops), frames_rejected=rejected, existing_match=match,
                                     message=f"This face is already enrolled as {match.name} (ID {match.identity_id}).")
+        same_name = self.registry.find_by_name(name)       # a different face with the same name is allowed (IDs differ)
         ident = self.registry.add(name, emb, status=status)
         self.log.info("REGISTERED %s as ID %s from %d frames", name, ident.id, len(crops))
+        note = f" Note: ID {same_name.id} has the same name; use the ID to tell them apart." if same_name else ""
         return EnrollResult(Status.REGISTERED, identity_id=ident.id, name=ident.name, frames_used=len(crops),
-                            frames_rejected=rejected, message=f"{ident.name} registered with ID {ident.id}.")
+                            frames_rejected=rejected, message=f"{ident.name} registered with ID {ident.id}.{note}")
+
+    # ------------------------------------------------------------------ registry management (admin view)
+    def list_identities(self) -> list[dict]:
+        """Enrolled people (no embeddings, no photos): ID, name and member status."""
+        return [{"id": i.id, "name": i.name, "status": i.status} for i in self.registry.identities]
+
+    def remove_identity(self, identity_id: str) -> bool:
+        """Delete a person and their embedding (for re-enrolment or a removal request)."""
+        ok = self.registry.remove(str(identity_id))
+        if ok:
+            self.log.info("REMOVED identity %s", identity_id)
+        return ok
 
 
 # ---------------------------------------------------------------------- module level API

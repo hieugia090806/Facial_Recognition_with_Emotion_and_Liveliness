@@ -1,0 +1,44 @@
+{
+  "arch": "iresnet34",
+  "img_size": 64,
+  "emb_dim": 512,
+  "dropout": 0.2,
+  "num_classes": 4000,
+  "mean": [
+    0.5551906617209497,
+    0.4786308565215461,
+    0.44186102539857114
+  ],
+  "std": [
+    0.31053618462590754,
+    0.29074934632104776,
+    0.2865906904113641
+  ],
+  "label_map": "classification_data/train_data/label_map.json",
+  "model_type": "embedding",
+  "epoch": 25,
+  "selected_by": "min(val gallery/probe, val AUC)",
+  "selection_value": 0.6322757931551336,
+  "val_metrics": {
+    "val gallery/probe accuracy": 0.6322757931551336,
+    "val AUC (cosine)": 0.9911166501796304
+  },
+  "init_from_softmax": true,
+  "frozen_early_layers": true,
+  "source_model": "iresnet34_triplet",
+  "similarity": "cosine",
+  "score_threshold": 0.19727131724357605,
+  "decision_rule": "same person if cosine similarity >= 0.1973",
+  "verification_auc": 0.990369625,
+  "preprocessing_tag": "64px_clahe2.0_q95",
+  "clahe": {
+    "apply": true,
+    "clip_limit": 2.0,
+    "tile_grid": [
+      4,
+      4
+    ],
+    "colour_space": "LAB lightness"
+  },
+  "preprocessing": "RGB face crop -> resize to 64x64 -> CLAHE on LAB lightness -> /255 -> (x - mean) / std per channel -> NCHW float32; embedding = mean of the image and its horizontal mirror"
+}

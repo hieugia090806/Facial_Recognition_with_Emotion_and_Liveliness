@@ -6,6 +6,11 @@ numpy>=1.24
 pillow>=10.0
 pyyaml>=6.0
 
+# HTTP API for the web frontend (python -m backend_core.api)
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9   # multipart image uploads
+
 # Weights download outside Colab
 gdown>=5.0
 
@@ -18,3 +23,4 @@ tqdm>=4.65
 
 # Tests
 pytest>=7.4
+httpx>=0.27               # FastAPI TestClient
