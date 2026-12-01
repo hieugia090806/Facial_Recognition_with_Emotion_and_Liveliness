@@ -100,6 +100,22 @@ attendance:
   file: backend_core/registry_data/attendance_log.csv
   cooldown_minutes: 30           # the same person is not logged twice within this time
 
+# -----------------------------------------------------------------------------
+# 8. HTTP API for the web frontend (python -m backend_core.api). Frames are processed
+#    in memory and never stored; only embeddings and check-ins are written.
+# -----------------------------------------------------------------------------
+api:
+  cors_origins:                  # pages allowed to call the API (Vite dev server and preview)
+    - http://localhost:5173
+    - http://127.0.0.1:5173
+    - http://localhost:4173
+    - http://127.0.0.1:4173
+  max_image_mb: 10               # larger uploads are rejected (HTTP 413)
+  max_enroll_images: 10          # images per enrolment request
+  session_ttl_minutes: 10        # an idle webcam session is forgotten after this time
+  max_sessions: 16               # open webcam sessions kept at the same time
+  frame_interval_ms: 300         # suggested gap between webcam frames sent by the GUI (about 3 per second)
+
 logging:
   level: INFO
   file: null                     # e.g. backend_core/registry_data/pipeline.log

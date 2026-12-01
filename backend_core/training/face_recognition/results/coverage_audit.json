@@ -1,0 +1,11 @@
+{
+  "files in the raw folder on Drive": 69101,
+  "image files": 69101,
+  "image files processed and used": 69101,
+  "not used: cannot be decoded": 0,
+  "not used: removed duplicates": 0,
+  "not used: other reason": 0,
+  "coverage of decodable images": "100.00%",
+  "non-image files": "none",
+  "note": "all 69,101 processed verification images embedded by every model"
+}

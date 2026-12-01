@@ -51,21 +51,25 @@
       "module": "face_recognition",
       "target": "backend_core/weights/face_recognition/face_embedder_best.pt",
       "drive_path": "Models/Face Recognition/face_embedder_best.pt",
-      "drive_file_id": null,
-      "bytes": null,
+      "drive_file_id": "1RKcJJ1PDNGWu47ZnqBT91uIlfrdBZHuh",
+      "bytes": 102167417,
       "required": true,
-      "content": "Embedding backbone exported by 02_face_recogition_verification_data_training.ipynb (not trained yet: add the Drive file id after training)",
-      "drive_path_fallback": "Model Outputs/Face Recognition/verification_data/deploy/face_embedder_best.pt"
+      "content": "iResNet-34 embedding backbone trained with triplet loss (initialised from our softmax model), best epoch 25; exported by 02_face_recogition_verification_data_training.ipynb as the best of 8 model/metric combinations (cosine, test AUC 0.9904)",
+      "drive_path_fallback": "Model Outputs/Face Recognition/verification_data/deploy/face_embedder_best.pt",
+      "sha256": "876aa024ec4690bcbffcba667d92b556daf5d9399ad6b5108716a9a716dd0994",
+      "verified": "2026-11-30: loads in core/recognizer.py with strict=True (keys model + meta); backend preprocessing identical to training (max difference 0.0); re-scoring a processed test pair gives cosine 0.6508 vs 0.6503 in the notebook (bf16 GPU vs fp32 CPU)"
     },
     {
       "module": "face_recognition",
       "target": "backend_core/weights/face_recognition/deploy_config.json",
       "drive_path": "Models/Face Recognition/deploy_config.json",
-      "drive_file_id": null,
-      "bytes": null,
+      "drive_file_id": "1L9GlpXyniQ6Eoz9rt3y_y2oUHPUAWYuK",
+      "bytes": 1289,
       "required": true,
-      "content": "Architecture, normalisation, CLAHE settings, similarity metric and threshold of the exported embedder",
-      "drive_path_fallback": "Model Outputs/Face Recognition/verification_data/deploy/deploy_config.json"
+      "content": "Architecture, normalisation (train_data mean/std), CLAHE settings, cosine similarity and threshold 0.1973 (Youden's J on val_data pairs) of the exported embedder",
+      "drive_path_fallback": "Model Outputs/Face Recognition/verification_data/deploy/deploy_config.json",
+      "sha256": "f3247ff3da5f27d3ca2093e7461b2e23464c0b378b24ff671374e6d400f5b5dd",
+      "committed": true
     }
   ],
   "drive_models_folder_id": "11D54im-I6zyKaXs1SxjtmgifiuV-Wkel"

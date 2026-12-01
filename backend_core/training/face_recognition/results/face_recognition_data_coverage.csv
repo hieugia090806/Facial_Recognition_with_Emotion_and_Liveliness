@@ -1,0 +1,6 @@
+split,images used,files on Drive,image files,coverage,not used (undecodable / removed duplicates / other)
+train_data,notebook for this split not run yet,,,,
+val_data,notebook for this split not run yet,,,,
+test_data,notebook for this split not run yet,,,,
+verification_data,69101,69101.0,69101.0,100.00%,0 / 0 / 0
+trial pairs (built from test_data),"8,000 trials scored, all 8,000 test images",,,100.00%,
