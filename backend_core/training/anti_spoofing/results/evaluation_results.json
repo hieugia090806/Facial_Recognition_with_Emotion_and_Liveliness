@@ -1,0 +1,41 @@
+{
+  "dataset": "LCC-FASD",
+  "architecture": "resnet18",
+  "best_epoch": 13,
+  "test_images": 7580,
+  "test_loss": 0.35051573806893216,
+  "validation_metrics": {
+    "accuracy": 0.9816824966078698,
+    "APCER": 0.01219032638615808,
+    "BPCER": 0.056790123456790124,
+    "ACER": 0.034490224921474105,
+    "AUC": 0.9698499390726419,
+    "EER": 0.05429380094473818,
+    "threshold": 0.7810383439064026
+  },
+  "test_metrics": {
+    "accuracy": 0.9550131926121372,
+    "APCER": 0.04128819157720892,
+    "BPCER": 0.1305732484076433,
+    "ACER": 0.08593071999242612,
+    "AUC": 0.9584098172975608,
+    "EER": 0.07965202206945882,
+    "threshold": 0.7810383439064026
+  },
+  "confusion_matrix": [
+    [
+      6966,
+      300
+    ],
+    [
+      41,
+      273
+    ]
+  ],
+  "class_mapping": {
+    "spoof": 0,
+    "real": 1
+  },
+  "threshold_source": "validation",
+  "EER_method": "approximate_ROC_equal_error_point"
+}

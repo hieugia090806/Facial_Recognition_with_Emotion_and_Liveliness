@@ -1,0 +1,53 @@
+{
+  "steps": [
+    "convert to greyscale (PIL \"L\", ITU-R 601 luma)",
+    "resize to 224x224 with bicubic interpolation",
+    "replicate the grey channel to 3-channel RGB",
+    "save as PNG (lossless), same file name as the raw image",
+    "at model input: scale to [0, 1] and normalise with ImageNet mean/std"
+  ],
+  "image_size": 224,
+  "resample": "bicubic",
+  "color": "RGB (grey replicated x3)",
+  "file_format": "PNG",
+  "normalize_mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "normalize_std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "blank_rule": "grey std < 2.0",
+  "labels": [
+    "angry",
+    "disgusted",
+    "fearful",
+    "happy",
+    "neutral",
+    "sad",
+    "surprised"
+  ],
+  "display_names": {
+    "angry": "Angry",
+    "disgusted": "Disgust",
+    "fearful": "Fear",
+    "happy": "Happy",
+    "neutral": "Neutral",
+    "sad": "Sad",
+    "surprised": "Surprise"
+  },
+  "raw_folder": "Emotion Detection/",
+  "processed_folder": "Data Processed/Emotion Detection/",
+  "outputs_folder": "Model Outputs/Emotion Detection/",
+  "pipeline_file": "emotion_pipeline.py",
+  "exclusion_rules": [
+    "corrupted: cannot be decoded",
+    "blank: grey std < 2.0",
+    "conflicting labels: identical pixels under different emotions (all copies)",
+    "duplicate of a test image: training image identical to a same-label test image"
+  ],
+  "created": "2026-11-22T04:04:11+00:00"
+}

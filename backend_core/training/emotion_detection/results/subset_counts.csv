@@ -1,0 +1,9 @@
+label,train,val,test
+angry,3473,388,953
+disgusted,342,43,110
+fearful,3569,401,1015
+happy,6438,718,1771
+neutral,4420,490,1232
+sad,4307,474,1240
+surprised,2585,296,824
+total,25134,2810,7145

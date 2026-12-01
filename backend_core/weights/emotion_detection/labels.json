@@ -1,0 +1,48 @@
+{
+  "labels": [
+    "angry",
+    "disgusted",
+    "fearful",
+    "happy",
+    "neutral",
+    "sad",
+    "surprised"
+  ],
+  "table": [
+    {
+      "class_id": 0,
+      "folder": "angry",
+      "display": "Angry"
+    },
+    {
+      "class_id": 1,
+      "folder": "disgusted",
+      "display": "Disgust"
+    },
+    {
+      "class_id": 2,
+      "folder": "fearful",
+      "display": "Fear"
+    },
+    {
+      "class_id": 3,
+      "folder": "happy",
+      "display": "Happy"
+    },
+    {
+      "class_id": 4,
+      "folder": "neutral",
+      "display": "Neutral"
+    },
+    {
+      "class_id": 5,
+      "folder": "sad",
+      "display": "Sad"
+    },
+    {
+      "class_id": 6,
+      "folder": "surprised",
+      "display": "Surprise"
+    }
+  ]
+}

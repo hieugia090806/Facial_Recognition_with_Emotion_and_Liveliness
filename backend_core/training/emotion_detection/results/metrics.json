@@ -1,0 +1,134 @@
+{
+  "best_epoch": 17,
+  "selection_metric": "validation macro-F1",
+  "validation": {
+    "images": 2810,
+    "accuracy": 0.7124555160142348,
+    "macro_f1": 0.6989694316798343,
+    "weighted_f1": 0.7118141486370954
+  },
+  "test": {
+    "images": 7145,
+    "accuracy": 0.7041287613715885,
+    "macro_f1": 0.6862373934568222,
+    "weighted_f1": 0.7035548180084855
+  },
+  "test_per_class": {
+    "angry": {
+      "precision": 0.6397,
+      "recall": 0.6558,
+      "f1-score": 0.6477,
+      "support": 953.0
+    },
+    "disgusted": {
+      "precision": 0.7363,
+      "recall": 0.6091,
+      "f1-score": 0.6667,
+      "support": 110.0
+    },
+    "fearful": {
+      "precision": 0.5721,
+      "recall": 0.5586,
+      "f1-score": 0.5653,
+      "support": 1015.0
+    },
+    "happy": {
+      "precision": 0.8861,
+      "recall": 0.8961,
+      "f1-score": 0.8911,
+      "support": 1771.0
+    },
+    "neutral": {
+      "precision": 0.6452,
+      "recall": 0.6924,
+      "f1-score": 0.668,
+      "support": 1232.0
+    },
+    "sad": {
+      "precision": 0.5834,
+      "recall": 0.5556,
+      "f1-score": 0.5692,
+      "support": 1240.0
+    },
+    "surprised": {
+      "precision": 0.8119,
+      "recall": 0.7803,
+      "f1-score": 0.7958,
+      "support": 824.0
+    }
+  },
+  "test_confusion_matrix": [
+    [
+      625,
+      13,
+      90,
+      27,
+      79,
+      105,
+      14
+    ],
+    [
+      27,
+      67,
+      5,
+      3,
+      2,
+      4,
+      2
+    ],
+    [
+      101,
+      2,
+      567,
+      24,
+      83,
+      175,
+      63
+    ],
+    [
+      26,
+      2,
+      16,
+      1587,
+      76,
+      25,
+      39
+    ],
+    [
+      54,
+      5,
+      62,
+      75,
+      853,
+      170,
+      13
+    ],
+    [
+      122,
+      1,
+      164,
+      42,
+      204,
+      689,
+      18
+    ],
+    [
+      22,
+      1,
+      87,
+      33,
+      25,
+      13,
+      643
+    ]
+  ],
+  "labels": [
+    "angry",
+    "disgusted",
+    "fearful",
+    "happy",
+    "neutral",
+    "sad",
+    "surprised"
+  ]
+}

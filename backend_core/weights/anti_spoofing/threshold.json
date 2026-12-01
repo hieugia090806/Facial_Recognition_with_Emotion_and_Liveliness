@@ -1,0 +1,7 @@
+{
+  "threshold": 0.7810383439064026,
+  "positive_class": "real",
+  "positive_class_index": 1,
+  "source": "validation",
+  "selection_method": "minimum_validation_ACER"
+}
