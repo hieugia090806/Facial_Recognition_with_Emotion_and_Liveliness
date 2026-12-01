@@ -637,11 +637,33 @@ section[id], main[id], #result-panel { scroll-margin-top: calc(var(--header-heig
   }
 }
 
-.source-tabs {display:grid;grid-template-columns:repeat(3,1fr);position:relative}
-.source-tabs::after {content:"";position:absolute;bottom:0;width:33.333%;height:2px;background:var(--accent);pointer-events:none}
-.source-tabs.active-webcam::after {transform:translateX(100%)}
-.source-tabs.active-upload::after {transform:translateX(200%)}
-.source-tabs button[aria-selected=true]{border-color:transparent}
+.source-tabs {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  position: relative;
+}
+.source-tabs::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 25%;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  pointer-events: none;
+}
+.source-tabs.active-webcam::after { transform: translateX(100%); }
+.source-tabs.active-upload::after { transform: translateX(200%); }
+.source-tabs.active-enroll::after { transform: translateX(300%); }
+.source-tabs button[aria-selected=true] { border-color: transparent; }
+.source-tabs button {
+  min-width: 0;
+  white-space: nowrap;
+}
 .sample-options,.lab-actions,.sample-caption,.sample-caption div,.reading {display:flex;align-items:center;gap:8px}
 .sample-options,.lab-actions {flex-wrap:wrap}
 .sample-options {margin-bottom:16px}
@@ -732,3 +754,14 @@ button:disabled {opacity:.6;cursor:default}
 [data-theme="light"] .site-footer {border-top:1px solid var(--border)}
 @media(max-width:740px){.site-header nav{gap:6px}}
 @media(max-width:390px){.nav-cta svg{display:none}.nav-cta{padding-inline:10px}.wordmark{min-width:0}}
+
+/* Enrollment tab responsive support */
+@media (max-width: 740px) {
+  .source-bar {
+    overflow-x: auto;
+  }
+
+  .source-tabs {
+    min-width: 520px;
+  }
+}

@@ -72,7 +72,7 @@ function Pipeline() {
   return <section className="pipeline shell" id="how-it-works">
     <div className="section-intro"><h2>How it works</h2><p>Select a step to inspect the same simulated portrait.</p></div>
     <div className="guide-grid"><div className="guide-frame" data-step={step}><SampleFrame sample={sample} result={sample.result} hideLabel={step!==2}/>
-    <span className="guide-bubble">{readings(sample)[step]}</span></div><div className="guide-steps">{steps.map((title,i)=><button key={title} aria-pressed={i===step} onClick={()=>setStep(i)}><strong>{title}</strong>{i===step&&<span>{sample.explanations[i]}</span>}</button>)}</div></div>
+    <span className="guide-bubble">{readings(sample.result)[step]}</span></div><div className="guide-steps">{steps.map((title,i)=><button key={title} aria-pressed={i===step} onClick={()=>setStep(i)}><strong>{title}</strong>{i===step&&<span>{sample.explanations[i]}</span>}</button>)}</div></div>
     <p className="academic-note">Samples use fixed results. Connecting an inference model is the next step for webcam and upload analysis.</p>
   </section>;
 }

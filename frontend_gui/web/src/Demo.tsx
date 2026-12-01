@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { Image, Camera, Upload } from "lucide-react";
+import { Image, Camera, Upload, UserPlus } from "lucide-react";
 import { SampleLab } from "./SampleLab";
 import { UploadPreview, WebcamPreview } from "./MediaPreview";
+import { Enrollment } from "./Enrollment";
+
 const sources = [
   { id: "sample", label: "Sample", icon: Image },
   { id: "webcam", label: "Webcam", icon: Camera },
   { id: "upload", label: "Upload", icon: Upload },
+  { id: "enroll", label: "Enroll & People", icon: UserPlus },
 ] as const;
 
 type Source = (typeof sources)[number]["id"];
@@ -15,15 +18,21 @@ export function Demo() {
   const [source, setSource] = useState<Source>("sample");
   const [version, setVersion] = useState(0);
   const tabRefs = useRef<Partial<Record<Source, HTMLButtonElement | null>>>({});
+
   useEffect(() => {
     function enter() {
-      setSource("sample"); setVersion(v=>v+1);
-      requestAnimationFrame(()=>document.getElementById("demo-heading")?.focus({preventScroll:true}));
+      setSource("sample");
+      setVersion((value) => value + 1);
+      requestAnimationFrame(() => document.getElementById("demo-heading")?.focus({ preventScroll: true }));
     }
     window.addEventListener("enter-demo", enter);
-    return ()=>window.removeEventListener("enter-demo", enter);
+    return () => window.removeEventListener("enter-demo", enter);
   }, []);
-  function switchSource(next:Source) { setSource(next); }
+
+  function switchSource(next: Source) {
+    setSource(next);
+  }
+
   function showSample() {
     switchSource("sample");
     tabRefs.current.sample?.focus();
@@ -55,13 +64,19 @@ export function Demo() {
 
       <div className="demo-console" data-ui>
         <div className="source-bar">
-          <div className={"source-tabs active-"+source} role="tablist" aria-label="Input source">
+          <div className={`source-tabs active-${source}`} role="tablist" aria-label="Input source">
             {sources.map(({ id, label, icon: Icon }, index) => (
               <button
-                type="button" key={id} id={"source-" + id} role="tab"
-                aria-controls={"panel-" + id} aria-selected={source === id} tabIndex={source === id ? 0 : -1}
+                type="button"
+                key={id}
+                id={`source-${id}`}
+                role="tab"
+                aria-controls={`panel-${id}`}
+                aria-selected={source === id}
+                tabIndex={source === id ? 0 : -1}
                 ref={(node) => { tabRefs.current[id] = node; }}
-                onClick={() => switchSource(id)} onKeyDown={(event) => onTabKey(event, index)}
+                onClick={() => switchSource(id)}
+                onKeyDown={(event) => onTabKey(event, index)}
               >
                 <Icon size={17} aria-hidden="true" /> {label}
               </button>
@@ -69,8 +84,16 @@ export function Demo() {
           </div>
         </div>
 
-        <div role="tabpanel" id={"panel-"+source} aria-labelledby={"source-"+source}>
-          {source==="sample" ? <SampleLab key={version}/> : <div className="media-workspace">{source==="webcam"?<WebcamPreview onSample={showSample}/>:<UploadPreview onSample={showSample}/>}</div>}
+        <div role="tabpanel" id={`panel-${source}`} aria-labelledby={`source-${source}`}>
+          {source === "sample" ? (
+            <SampleLab key={version} />
+          ) : (
+            <div className="media-workspace">
+              {source === "webcam" ? <WebcamPreview onSample={showSample} />
+                : source === "upload" ? <UploadPreview onSample={showSample} />
+                  : <Enrollment />}
+            </div>
+          )}
         </div>
       </div>
     </section>
