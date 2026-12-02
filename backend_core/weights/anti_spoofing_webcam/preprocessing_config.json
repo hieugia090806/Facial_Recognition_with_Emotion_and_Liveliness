@@ -1,0 +1,40 @@
+{
+  "dataset": "LCC-FASD",
+  "face_crop": "retain_original_dataset_face_crop",
+  "processed_image_size": [
+    256,
+    256
+  ],
+  "model_input_size": [
+    224,
+    224
+  ],
+  "colour_mode": "RGB",
+  "interpolation": "bilinear",
+  "output_format": "PNG",
+  "preserve_filenames": true,
+  "preserve_splits": true,
+  "class_mapping": {
+    "spoof": 0,
+    "real": 1
+  },
+  "normalization": {
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "seed": 42,
+  "blank_policy": "exclude_constant_black_or_white",
+  "splits": {
+    "train": "LCC_FASD_training",
+    "val": "LCC_FASD_development",
+    "test": "LCC_FASD_evaluation"
+  }
+}

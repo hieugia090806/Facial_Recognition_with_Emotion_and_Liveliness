@@ -1,0 +1,7 @@
+{
+  "threshold": 0.9555,
+  "positive_class": "real",
+  "positive_class_index": 1,
+  "source": "validation person DucAnh",
+  "selection_method": "minimum_validation_ACER"
+}

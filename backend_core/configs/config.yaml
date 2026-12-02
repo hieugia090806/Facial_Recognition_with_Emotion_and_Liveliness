@@ -34,13 +34,17 @@ detector:
 # -----------------------------------------------------------------------------
 liveness:
   enabled: true
-  weights: backend_core/weights/anti_spoofing/best.pt
-  model_config: backend_core/weights/anti_spoofing/model_config.json
-  threshold_file: backend_core/weights/anti_spoofing/threshold.json
-  labels: backend_core/weights/anti_spoofing/labels.json   # 0 spoof, 1 real (checked against model_config.json)
+  # Fine tuned on team webcam frames (02/12/2026): the LCC-FASD model scored live webcam faces at
+  # P(real) ~0.12 (BPCER 0.94 on a held-out member). Original model kept in weights/anti_spoofing/.
+  weights: backend_core/weights/anti_spoofing_webcam/best.pt
+  model_config: backend_core/weights/anti_spoofing_webcam/model_config.json
+  threshold_file: backend_core/weights/anti_spoofing_webcam/threshold.json
+  labels: backend_core/weights/anti_spoofing_webcam/labels.json   # 0 spoof, 1 real (checked against model_config.json)
   resize_backend: pil            # confirmed by Pahan (26/11/2026): torchvision.transforms.Resize before ToTensor,
                                  # i.e. on the PIL image; "pil" reproduces it exactly (test_preprocessing.py)
-  threshold_override: null       # null = use threshold.json (0.7810, minimum validation ACER)
+  # Calibrated on live webcam tests (diagnose_liveness.py, 02/12/2026, crop m0.25): real faces mean
+  # P(real) 0.801 and 0.933 (lowest frame 0.490); phone replay 0.000 in two runs. 0.9555 rejected real faces.
+  threshold_override: 0.40       # null = use threshold.json (0.9555, minimum ACER on one held-out member)
   crop_margin: 0.25              # extra context around the face box; LCC-FASD crops include some background
 
 # -----------------------------------------------------------------------------
@@ -52,7 +56,11 @@ liveness:
 recognition:
   weights: backend_core/weights/face_recognition/face_embedder_best.pt
   deploy_config: backend_core/weights/face_recognition/deploy_config.json
-  threshold_override: null       # null = use score_threshold from deploy_config.json
+  # Recalibrated on team webcam frames (calibrate_recognition.py, 02/12/2026): at the Kaggle threshold
+  # 0.1973 the false accept rate was 0.519; Youden J on team frames gives 0.59 (FAR 0.154, FRR 0.259).
+  threshold_override: 0.59       # null = use score_threshold from deploy_config.json (0.1973)
+  min_margin: 0.08               # NOT FOUND when best and second best enrolled person are within this gap
+                                 # (calibrate_recognition.py: wrong person per frame 0.134 -> 0.053); 0 disables
   similarity_override: null      # null = use the metric chosen on validation (cosine or euclidean)
   flip_tta: true                 # average the embedding of the face and its mirror image (as in training)
   crop_margin: 0.0               # the Kaggle face crops are tight
@@ -81,6 +89,8 @@ enrollment:
   frames: 5                      # images captured per new member
   min_live_frames: 4             # at least this many must pass the liveness check
   duplicate_check: true          # reject a new member who already matches an enrolled identity
+  duplicate_threshold: 0.85      # enrollment average vs enrollment average (calibrate_recognition.py, 02/12/2026):
+                                 # same person Hieu 0.962, Pahan 0.946, Hoang 0.918; different people Hieu/Hoang 0.803
   store_reference_image: false   # never store photos of real people in the repository
 
 # -----------------------------------------------------------------------------

@@ -1,0 +1,114 @@
+{
+  "val_person": "DucAnh",
+  "train_frames": {
+    "real": 768,
+    "spoof_phone": 389
+  },
+  "val_frames": {
+    "real": 163,
+    "spoof_phone": 135
+  },
+  "before": {
+    "threshold": 0.781,
+    "APCER": 0.0,
+    "BPCER": 0.9448,
+    "ACER": 0.4724,
+    "AUC": 0.9636,
+    "accuracy": 0.4832,
+    "mean_P_real_real": 0.1233,
+    "mean_P_real_spoof": 0.0044,
+    "n_real": 163,
+    "n_spoof": 135
+  },
+  "after": {
+    "threshold": 0.9555,
+    "APCER": 0.0,
+    "BPCER": 0.0,
+    "ACER": 0.0,
+    "AUC": 1.0,
+    "accuracy": 1.0,
+    "mean_P_real_real": 0.9987,
+    "mean_P_real_spoof": 0.0256,
+    "n_real": 163,
+    "n_spoof": 135
+  },
+  "best_epoch": 2,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.7091,
+      "threshold": 0.9633,
+      "APCER": 0.0074,
+      "BPCER": 0.0,
+      "ACER": 0.0037,
+      "AUC": 0.9996,
+      "accuracy": 0.9966,
+      "mean_P_real_real": 0.9981,
+      "mean_P_real_spoof": 0.0157,
+      "n_real": 163,
+      "n_spoof": 135,
+      "seconds": 52.0
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.0191,
+      "threshold": 0.9555,
+      "APCER": 0.0,
+      "BPCER": 0.0,
+      "ACER": 0.0,
+      "AUC": 1.0,
+      "accuracy": 1.0,
+      "mean_P_real_real": 0.9987,
+      "mean_P_real_spoof": 0.0256,
+      "n_real": 163,
+      "n_spoof": 135,
+      "seconds": 55.6
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.0425,
+      "threshold": 0.9487,
+      "APCER": 0.0,
+      "BPCER": 0.0,
+      "ACER": 0.0,
+      "AUC": 1.0,
+      "accuracy": 1.0,
+      "mean_P_real_real": 0.9986,
+      "mean_P_real_spoof": 0.0161,
+      "n_real": 163,
+      "n_spoof": 135,
+      "seconds": 63.3
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.0095,
+      "threshold": 0.9933,
+      "APCER": 0.0,
+      "BPCER": 0.0,
+      "ACER": 0.0,
+      "AUC": 1.0,
+      "accuracy": 1.0,
+      "mean_P_real_real": 0.9994,
+      "mean_P_real_spoof": 0.0526,
+      "n_real": 163,
+      "n_spoof": 135,
+      "seconds": 51.7
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.0071,
+      "threshold": 0.9886,
+      "APCER": 0.0,
+      "BPCER": 0.0,
+      "ACER": 0.0,
+      "AUC": 1.0,
+      "accuracy": 1.0,
+      "mean_P_real_real": 0.9994,
+      "mean_P_real_spoof": 0.038,
+      "n_real": 163,
+      "n_spoof": 135,
+      "seconds": 51.3
+    }
+  ],
+  "lcc_check": null
+}

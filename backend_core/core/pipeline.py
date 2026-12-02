@@ -79,12 +79,20 @@ class Pipeline:
     def _crop(self, face, section: str) -> np.ndarray:
         return crop_face(face.aligned_frame, face.box, self.cfg.get(section, {}).get("crop_margin", 0.0))
 
-    def _match(self, embedding: np.ndarray) -> MatchResult:
+    def _match(self, embedding: np.ndarray, use_margin: bool = True) -> MatchResult:
         rec = self.recognizer
         if len(self.registry) == 0:
             return MatchResult(False, None, None, None, float("-inf"), rec.threshold, rec.metric)
-        ident, score = self.registry.best_match(rec.score(embedding, self.registry.embeddings))
+        scores = rec.score(embedding, self.registry.embeddings)
+        ident, score = self.registry.best_match(scores)
         ok = ident is not None and rec.is_same(score)
+        # Ambiguity rule: when two enrolled people score almost the same, report NOT FOUND instead of
+        # guessing. recognition.min_margin is the gap required between the best and second best score
+        # (0 disables it). The duplicate check at enrollment does not use it, so it stays strict.
+        margin = float(self.cfg.get("recognition", {}).get("min_margin", 0.0)) if use_margin else 0.0
+        if ok and margin > 0 and scores.size > 1:
+            second = float(np.partition(scores, -2)[-2])
+            ok = (score - second) >= margin
         return MatchResult(ok, ident.id if ok else None, ident.name if ok else None,
                            ident.status if ok else None, score, rec.threshold, rec.metric)
 
@@ -138,7 +146,13 @@ class Pipeline:
 
         emb = self.recognizer.embed(crops).mean(axis=0)
         if en.get("duplicate_check", True):
-            match = self._match(emb)
+            match = self._match(emb, use_margin=False)
+            # The duplicate check compares two enrollment averages, which are far more similar for the
+            # same person than one frame is. enrollment.duplicate_threshold (default: the recognition
+            # threshold) lets two different but similar looking people both enrol.
+            dup_thr = en.get("duplicate_threshold")
+            if match.matched and dup_thr is not None and match.score < float(dup_thr):
+                match = MatchResult(False, None, None, None, match.score, float(dup_thr), match.metric)
             if match.matched:
                 return EnrollResult(Status.USER_ALREADY_EXISTS, identity_id=match.identity_id, name=match.name,
                                     frames_used=len(crops), frames_rejected=rejected, existing_match=match,
