@@ -36,3 +36,9 @@ venv/
 .DS_Store
 Thumbs.db
 desktop.ini
+node_modules/
+.venv/
+.pytest_cache/
+registry_data/
+*.pt
+__pycache__/
