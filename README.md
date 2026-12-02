@@ -7,6 +7,50 @@ A computer vision pipeline that identifies a person from a face image or video s
 
 ---
 
+## Run Face Recognition Lab on Windows
+
+Use PowerShell in the repository folder (the folder containing this README). Install Git, 64-bit Python 3.13 with the Windows Python launcher, and Node.js 22.12 or newer. The first run downloads the recognition, emotion, and webcam liveness models.
+
+### 1. One-time setup
+
+```powershell
+git switch website_completed
+git pull --ff-only
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt opencv-python==4.12.0.88
+.\.venv\Scripts\python.exe -m backend_core.scripts.download_weights --only face_recognition
+.\.venv\Scripts\python.exe -m backend_core.scripts.download_weights --only emotion_detection
+npm.cmd --prefix frontend_gui/web ci
+```
+
+Fetch the tested MiniFASNet revision and generate the local webcam configuration. Run each block from the same repository folder. If a download fails, retry that command before continuing.
+
+```powershell
+git init .venv/Silent-Face-Anti-Spoofing
+git -C .venv/Silent-Face-Anti-Spoofing fetch --depth 1 https://github.com/minivision-ai/Silent-Face-Anti-Spoofing.git b6d5f04ad78778917853b25c778acef6d5626d15
+git -C .venv/Silent-Face-Anti-Spoofing checkout --detach FETCH_HEAD
+.\.venv\Scripts\python.exe -c "from pathlib import Path; import yaml; c=yaml.safe_load(Path('backend_core/configs/config.yaml').read_text(encoding='utf-8')); c['liveness']['minifasnet_dir']='.venv/Silent-Face-Anti-Spoofing'; Path('.venv/webcam.yaml').write_text(yaml.safe_dump(c), encoding='utf-8')"
+```
+
+### 2. Start the app
+
+In **PowerShell window 1**, start the backend and wait for `Application startup complete`.
+
+```powershell
+.\.venv\Scripts\python.exe -m backend_core.api --config .venv/webcam.yaml
+```
+
+In **PowerShell window 2**, open the same repository folder and start the GUI.
+
+```powershell
+npm.cmd --prefix frontend_gui/web run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Open [Face Recognition Lab](http://127.0.0.1:5173/#demo). Choose **Enroll & People**, enter a name, start the camera, and capture five frames. Choose **Register person**, then open **Webcam** to try recognition. The [backend health check](http://127.0.0.1:8000/api/health) shows whether all four models loaded.
+
+Keep both terminals open during use. Press **Ctrl+C** in each to stop. On later runs, repeat only step 2.
+
+
 ## Table of Contents
 
 1. [Overview](#overview)
