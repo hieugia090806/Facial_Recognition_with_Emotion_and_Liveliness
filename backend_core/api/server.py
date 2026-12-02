@@ -168,6 +168,13 @@ def create_app(pipeline: Optional[Pipeline] = None, config: dict | str | None = 
             return {"closed": sessions.drop(session_id)}
 
     # ------------------------------------------------------------------ enrolment and admin
+    @app.post("/api/enroll/check-frame")
+    def check_frame(image: UploadFile = File(...)) -> dict:
+        rgb = decode_image(image.file.read(), max_bytes)
+        with lock:
+            _, reason = pipe.check_enrollment_frame(rgb)
+        return {"reason": reason}
+
     @app.post("/api/enroll")
     def enroll(name: str = Form(..., min_length=1, max_length=80),
                images: list[UploadFile] = File(..., description="several frames of the same person")) -> dict:

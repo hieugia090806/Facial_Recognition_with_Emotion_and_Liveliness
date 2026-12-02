@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from PIL import Image
 
 from backend_core.core.preprocessing import (IMAGENET_MEAN, IMAGENET_STD, apply_clahe_lab, crop_face, preprocess_emotion,
@@ -61,3 +62,16 @@ def test_liveness_resize_matches_torchvision_both_ways():
     t = T.ToTensor()(img)
     on_tensor = norm(F.resize(F.resize(t, [256, 256], antialias=True), [224, 224], antialias=True)).numpy()
     np.testing.assert_allclose(preprocess_liveness(rgb, resize_backend="tensor"), on_tensor, atol=1e-5)
+
+@pytest.mark.parametrize("shape,xy", [((720, 1280), (970, 480)), ((1280, 720), (150, 1000)),
+                                       ((640, 480), (20, 10)), ((511, 511), (0, 0))])
+def test_portrait_view_preserves_pixels_and_subject_coordinates(shape, xy):
+    from backend_core.core.schemas import FaceBox
+    from backend_core.core.webcam_liveness import portrait_view
+    rgb = np.zeros((*shape, 3), dtype=np.uint8)
+    x, y = xy
+    rgb[y, x] = [11, 42, 107]
+    view, (local_x, local_y, w, h) = portrait_view(rgb, FaceBox(x, y, 60, 80))
+    assert view.shape[1] * 4 == view.shape[0] * 3
+    assert (w, h) == (60, 80)
+    assert view[local_y, local_x].tolist() == [11, 42, 107]

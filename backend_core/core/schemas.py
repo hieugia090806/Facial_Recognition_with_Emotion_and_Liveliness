@@ -37,6 +37,11 @@ class FaceBox:
     def area(self) -> int:
         return self.w * self.h
 
+    def near_frame_edge(self, width: int, height: int) -> bool:
+        """A framing hint only. Allow for a few pixels of face detector jitter."""
+        return (min(self.x, width - self.x - self.w) <= 0.02 * self.w
+                or min(self.y, height - self.y - self.h) <= 0.02 * self.h)
+
     def as_tuple(self) -> tuple[int, int, int, int]:
         return self.x, self.y, self.w, self.h
 

@@ -117,3 +117,31 @@ def test_cors_allows_the_vite_dev_server(cfg, tmp_path, origin):
     client, _ = _client(cfg, tmp_path)
     r = client.get("/api/health", headers={"Origin": origin})
     assert r.headers.get("access-control-allow-origin") == origin
+
+@pytest.mark.parametrize("image_format", ["JPEG", "PNG", "WEBP"])
+@pytest.mark.parametrize("edge", ["left", "right", "top", "bottom", None])
+def test_capture_and_batch_agree_on_rejected_frame(cfg, tmp_path, image_format, edge):
+    from backend_core.core.schemas import DetectedFace, FaceBox
+
+    client, pipe = _client(cfg, tmp_path, live=False)
+
+    class Detector:
+        def detect(self, rgb):
+            height, width = rgb.shape[:2]
+            x = {"left": 0, "right": width - 61}.get(edge, 20)
+            y = {"top": 1, "bottom": height - 80}.get(edge, 20)
+            return DetectedFace(FaceBox(x, y, 60, 80), rgb)
+
+    pipe._detector = Detector()
+    buf = io.BytesIO()
+    Image.new("RGB", (320, 200)).save(buf, format=image_format)
+    part = ("frame", buf.getvalue(), f"image/{image_format.lower()}")
+    expected = "framing" if edge else "spoof"
+    assert client.post("/api/enroll/check-frame", files={"image": part}).json() == {"reason": expected}
+    batch = client.post("/api/enroll", data={"name": "fixture"}, files=[("images", part)] * 5).json()
+    assert batch["status"] == "ENROLL FAILED" and batch["frames_rejected"][expected] == 5
+    assert len(pipe.registry) == 0
+    for endpoint in ("/api/verify", "/api/stream/fixture/frame"):
+        analysis = client.post(endpoint, files={"image": part}).json()["analysis"]
+        assert analysis["face"].get("near_frame_edge", False) == bool(edge)
+        assert analysis.get("identity", {}).get("status") != "matched"

@@ -1,3 +1,4 @@
+import { postImage } from "./api/client";
 import { useEffect, useRef, useState } from "react";
 import {
   Camera,
@@ -20,7 +21,7 @@ const REQUIRED_FRAMES = 5;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 type CameraState = "off" | "starting" | "on";
-type CapturedFrame = { blob: Blob; previewUrl: string };
+type CapturedFrame = { blob: Blob; previewUrl: string; warning?: string };
 
 const cameraErrors: Record<string, string> = {
   NotAllowedError: "Camera access was denied. Allow access in your browser settings.",
@@ -68,6 +69,8 @@ function formatDate(value?: string | null) {
 export function Enrollment() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const captureRequest = useRef<AbortController | null>(null);
+  const [checking, setChecking] = useState(false);
   const framesRef = useRef<CapturedFrame[]>([]);
   const [cameraState, setCameraState] = useState<CameraState>("off");
   const [frames, setFrames] = useState<CapturedFrame[]>([]);
@@ -87,6 +90,7 @@ export function Enrollment() {
   useEffect(() => {
     void refreshIdentities();
     return () => {
+      captureRequest.current?.abort();
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       framesRef.current.forEach((frame) => URL.revokeObjectURL(frame.previewUrl));
@@ -140,6 +144,8 @@ export function Enrollment() {
   }
 
   function stopCamera() {
+    captureRequest.current?.abort();
+    setChecking(false);
     streamRef.current?.getTracks().forEach((track) => {
       track.onended = null;
       track.stop();
@@ -152,12 +158,22 @@ export function Enrollment() {
   async function capture() {
     const video = videoRef.current;
     if (!video || cameraState !== "on") return;
-    if (frames.length >= REQUIRED_FRAMES) return;
+    if (frames.length >= REQUIRED_FRAMES || captureRequest.current) return;
+    const request = new AbortController();
+    captureRequest.current = request;
+    setChecking(true);
     setError(undefined);
     setNotice(undefined);
     try {
       const blob = await captureFrame(video);
-      const nextFrame = { blob, previewUrl: URL.createObjectURL(blob) };
+      const { reason } = await postImage<{ reason: string | null }>("/api/enroll/check-frame", blob, request.signal);
+      if (request.signal.aborted) return;
+      const warning = !reason ? undefined : reason === "framing"
+          ? "Liveness check failed with your face at the edge. Step back and center your whole face, leaving space on all sides."
+          : reason === "no_face" ? "No face detected. Face the camera and try again."
+          : "This frame did not pass liveness. Use even front lighting and capture a fresh frame.";
+      if (warning) setError(warning);
+      const nextFrame = { blob, previewUrl: URL.createObjectURL(blob), warning };
       setFrames((current) => {
         if (current.length >= REQUIRED_FRAMES) {
           URL.revokeObjectURL(nextFrame.previewUrl);
@@ -166,7 +182,10 @@ export function Enrollment() {
         return [...current, nextFrame];
       });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not capture this frame.");
+      if (!request.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not capture this frame.");
+    } finally {
+      captureRequest.current = null;
+      if (!request.signal.aborted) setChecking(false);
     }
   }
 
@@ -228,7 +247,7 @@ export function Enrollment() {
       } else {
         const rejected = response.frames_rejected;
         const rejectedText = rejected
-          ? ` Rejected: ${rejected.no_face ?? 0} without a face, ${rejected.spoof ?? 0} spoofed.`
+          ? ` Rejected: ${rejected.no_face ?? 0} without a face, ${rejected.spoof ?? 0} failed liveness.${rejected.framing ? ` ${rejected.framing} failed with a face near the edge. Center your whole face and leave space on all sides.` : ""}`
           : "";
         setError(`${response.message || "Enrollment failed. Capture clearer frames and try again."}${rejectedText}`);
       }
@@ -263,7 +282,7 @@ export function Enrollment() {
           <UserPlus size={21} aria-hidden="true" />
           <h3 style={{ margin: 0 }}>Register a new person</h3>
         </div>
-        <p className="sample-note">Capture five different frames of the same person. The backend checks face detection and liveness before saving their face embedding.</p>
+        <p className="sample-note">Check & capture sends one frame to the local backend for a face and liveness check. Capture five frames, then register to save the embedding.</p>
 
         <label htmlFor="enrollment-name" style={{ display: "block", fontWeight: 600, margin: "1rem 0 .4rem" }}>Person's name</label>
         <input
@@ -299,8 +318,8 @@ export function Enrollment() {
             </button>
           ) : (
             <div className="upload-buttons">
-              <button type="button" className="button button--primary" onClick={() => void capture()} disabled={frames.length >= REQUIRED_FRAMES || submitting}>
-                <Camera size={16} /> Capture frame ({frames.length}/{REQUIRED_FRAMES})
+              <button type="button" className="button button--primary" onClick={() => void capture()} disabled={frames.length >= REQUIRED_FRAMES || submitting || checking}>
+                <Camera size={16} /> {checking ? "Checking frame…" : "Check & capture frame"} ({frames.length}/{REQUIRED_FRAMES})
               </button>
               <button type="button" className="button button--secondary" onClick={stopCamera} disabled={submitting}>
                 <X size={15} /> Stop camera
@@ -321,7 +340,8 @@ export function Enrollment() {
                 <div key={index} style={{ position: "relative", aspectRatio: "1", border: "1px solid var(--line, #b8c9c0)", borderRadius: ".55rem", overflow: "hidden", display: "grid", placeItems: "center", background: "var(--surface-muted, rgba(127,127,127,.08))" }}>
                   {frame ? (
                     <>
-                      <img src={frame.previewUrl} alt={`Captured enrollment frame ${index + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      <img src={frame.previewUrl} alt={`Captured enrollment frame ${index + 1}`} title={frame.warning} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                      {frame.warning && <span className="camera-status" title={frame.warning} style={{ position: "absolute", bottom: 0 }}>Retake</span>}
                       <button type="button" aria-label={`Remove frame ${index + 1}`} onClick={() => removeCapturedFrame(index)} disabled={submitting} style={{ position: "absolute", top: ".2rem", right: ".2rem", display: "grid", placeItems: "center", width: "1.5rem", height: "1.5rem", borderRadius: "50%", border: 0, cursor: "pointer" }}><X size={13} /></button>
                     </>
                   ) : <span className="results-context">{index + 1}</span>}

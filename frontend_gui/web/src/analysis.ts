@@ -4,6 +4,7 @@ export type Point = Readonly<{ x: number; y: number }>;
 type Face = {
   /** Coordinates in the original, unmirrored image, normalized to 0–1. */
   bounds: Bounds;
+  near_frame_edge?: boolean;
   landmarks?: readonly Point[];
 };
 

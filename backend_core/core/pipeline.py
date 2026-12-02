@@ -49,7 +49,12 @@ class Pipeline:
     def liveness(self):
         if self._liveness is None and self.cfg.get("liveness", {}).get("enabled", True):
             from .liveness import LivenessDetector
-            self._liveness = LivenessDetector.from_config(self.cfg, self.device)
+            model_dir = self.cfg["liveness"].get("minifasnet_dir")
+            if model_dir:
+                from .webcam_liveness import WebcamLiveness
+                self._liveness = WebcamLiveness(resolve_path(model_dir))
+            else:
+                self._liveness = LivenessDetector.from_config(self.cfg, self.device)
             self.log.info("liveness model loaded (threshold %.4f)", self._liveness.threshold)
         return self._liveness
 
@@ -79,6 +84,25 @@ class Pipeline:
     def _crop(self, face, section: str) -> np.ndarray:
         return crop_face(face.aligned_frame, face.box, self.cfg.get(section, {}).get("crop_margin", 0.0))
 
+    def _check_liveness(self, rgb, face):
+        model = self.liveness
+        if model is None:
+            return None
+        if hasattr(model, "predict_frame"):
+            return model.predict_frame(rgb, face.box)
+        return model.predict(self._crop(face, "liveness"))
+
+    def check_enrollment_frame(self, image, bgr: bool = False):
+        rgb = to_rgb_uint8(image, bgr=bgr)
+        face = self.detector.detect(rgb)
+        if face is None:
+            return None, "no_face"
+        live = self._check_liveness(rgb, face)
+        if live is not None and not live.is_live:
+            reason = "framing" if face.box.near_frame_edge(rgb.shape[1], rgb.shape[0]) else "spoof"
+            return face, reason
+        return face, None
+
     def _match(self, embedding: np.ndarray, use_margin: bool = True) -> MatchResult:
         rec = self.recognizer
         if len(self.registry) == 0:
@@ -105,13 +129,14 @@ class Pipeline:
             nonlocal t
             now = time.perf_counter(); timings[name] = round((now - t) * 1000, 1); t = now
 
-        face = self.detector.detect(to_rgb_uint8(image, bgr=bgr)); lap("detect")
+        rgb = to_rgb_uint8(image, bgr=bgr)
+        face = self.detector.detect(rgb); lap("detect")
         if face is None:
             return VerifyResult(Status.NO_FACE, timings_ms=timings)
 
         live = None
         if self.liveness is not None:
-            live = self.liveness.predict(self._crop(face, "liveness")); lap("liveness")
+            live = self._check_liveness(rgb, face); lap("liveness")
             if not live.is_live:
                 self.log.info("SPOOF (P(real)=%.3f < %.3f)", live.real_score, live.threshold)
                 return VerifyResult(Status.SPOOF, box=face.box, liveness=live, timings_ms=timings)
@@ -132,11 +157,10 @@ class Pipeline:
         crops, rejected = [], {"no_face": 0, "spoof": 0}
         images = list(images)
         for img in images:
-            face = self.detector.detect(to_rgb_uint8(img, bgr=bgr))
-            if face is None:
-                rejected["no_face"] += 1; continue
-            if self.liveness is not None and not self.liveness.predict(self._crop(face, "liveness")).is_live:
-                rejected["spoof"] += 1; continue
+            face, reason = self.check_enrollment_frame(img, bgr=bgr)
+            if reason:
+                rejected[reason] = rejected.get(reason, 0) + 1
+                continue
             crops.append(self._crop(face, "recognition"))
 
         need = min(int(en.get("min_live_frames", 1)), len(images)) if images else 1

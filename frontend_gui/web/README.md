@@ -54,3 +54,21 @@ The demo was built from `develop` (`4be624c`). That checkout has EDA notebooks a
 
 When inference becomes available, adapt the verified endpoint response to `AnalysisResult`. Apply the backend’s match threshold when assigning `identity.status`, preserve the backend’s score scale, and map box coordinates into the original media’s normalized coordinate space. The UI displays an identity only when liveness is `live` and identity is `matched`.
 
+
+## Webcam liveness on laptops
+
+For the optional MiniFASNet backend, install OpenCV 4.x with Caffe support in the project environment
+(`python -m pip install opencv-python==4.12.0.88`). Clone
+[Silent-Face-Anti-Spoofing](https://github.com/minivision-ai/Silent-Face-Anti-Spoofing)
+at revision `b6d5f04ad78778917853b25c778acef6d5626d15`. Use a trusted checkout because the backend
+loads its Python model definitions, reference cropper, and pretrained weights.
+
+Copy `backend_core/configs/config.yaml` to a local file and add `minifasnet_dir` under the existing
+`liveness` section. Set it to the absolute checkout directory. Keep the project's detection,
+recognition, and emotion weights installed. From the repository root, start
+`python -m backend_core.api --config path/to/local.yaml`. Start the frontend with
+`npm run dev` from `frontend_gui/web` and open the local Vite URL.
+
+Check & capture evaluates each selected frame locally. A thumbnail marked **Retake** can be replaced
+before registration. The server rechecks the submitted batch. The model also handles still images
+and individual video frames. A live classification on an uploaded image is a model estimate.

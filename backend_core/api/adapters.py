@@ -51,6 +51,8 @@ def analysis_from_verify(r: VerifyResult, width: int, height: int) -> dict:
     if r.status == Status.NO_FACE or r.box is None:
         return {"kind": "no-face", "origin": "model"}
     out: dict = {"kind": "face", "origin": "model", "face": {"bounds": _bounds(r.box, width, height)}}
+    if r.status == Status.SPOOF and r.box.near_frame_edge(width, height):
+        out["face"]["near_frame_edge"] = True
     if r.liveness is not None:
         out["liveness"] = {"status": "live" if r.liveness.is_live else "spoof",
                            "confidence": _score(r.liveness.real_score, "probability")}
@@ -89,6 +91,8 @@ def stream_response(s: StableResult, width: int, height: int) -> dict:
         analysis: dict = {"kind": "no-face", "origin": "model"}
     else:
         analysis = {"kind": "face", "origin": "model", "face": {"bounds": _bounds(box, width, height)}}
+        if raw and raw.status == Status.SPOOF and raw.box and raw.box.near_frame_edge(width, height):
+            analysis["face"]["near_frame_edge"] = True
         if s.status == CHECKING:
             analysis["liveness"] = {"status": "inconclusive"}
         else:

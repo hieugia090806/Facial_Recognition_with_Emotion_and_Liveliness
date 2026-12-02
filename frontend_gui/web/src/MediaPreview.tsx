@@ -249,6 +249,9 @@ function AnalysisResults({
       <p className="results-context" role="status">{context}</p>
       {error && <p className="media-error" role="alert"><CircleAlert size={16} />{error}</p>}
       <div className="detection">{result ? (noFace ? "No face detected" : "Face detected") : streamStatus === "CHECKING" ? "Collecting frames for liveness check" : "Awaiting face detection"}</div>
+      {result?.kind === "face" && result.face.near_frame_edge && !live && (
+        <p role="status">Liveness was inconclusive near the edge. Include the whole face with space on all sides.</p>
+      )}
       <dl className="result-rows">
         {["Liveness check", "Identity match", "Expression estimate"].map((title, index) => {
           const Icon = index === 0 ? ShieldCheck : index === 1 ? LockKeyhole : Check;

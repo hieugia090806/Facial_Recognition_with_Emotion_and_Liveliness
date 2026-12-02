@@ -10,6 +10,7 @@ export type EnrollmentResponse = {
   frames_used?: number;
   frames_rejected?: {
     no_face?: number;
+    framing?: number;
     spoof?: number;
   };
 };

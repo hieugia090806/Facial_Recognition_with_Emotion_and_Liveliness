@@ -13,6 +13,7 @@ export type VerifyAnalysis =
       origin: "model";
       face: {
         bounds: { x: number; y: number; width: number; height: number };
+        near_frame_edge?: boolean;
         landmarks?: readonly { x: number; y: number }[];
       };
       liveness?: {
