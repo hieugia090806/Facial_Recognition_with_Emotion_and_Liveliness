@@ -1,6 +1,4 @@
-import { ArrowDown, ArrowDownRight, ArrowUpRight, Moon, Sun, ScanFace } from "lucide-react";
-import { useState } from "react";
-import { readings, steps } from "./SampleLab";
+import { ArrowDown, ArrowDownRight, ArrowUpRight, ScanFace, ShieldCheck } from "lucide-react";
 import { samples } from "./analysis";
 import { Demo } from "./Demo";
 import { SampleFrame } from "./SampleFrame";
@@ -16,20 +14,6 @@ function Brand() {
   );
 }
 
-function ThemeToggle() {
-  const [light, setLight] = useState(() => document.documentElement.dataset.theme === "light");
-  function toggle() {
-    const theme = light ? "dark" : "light";
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? "#0c0e12" : "#f5f8f6");
-    setLight(!light);
-    try { localStorage.setItem("face-lab-theme", theme); } catch { /* The switch still works for this visit. */ }
-  }
-  const Icon = light ? Moon : Sun;
-  const label = light ? "Switch to dark mode" : "Switch to light mode";
-  return <button className="theme-toggle" type="button" onClick={toggle} aria-label={label} title={label}><Icon size={19} aria-hidden="true" /></button>;
-}
-
 function Header() {
   return (
     <header className="site-header">
@@ -38,8 +22,7 @@ function Header() {
         <nav aria-label="Main navigation">
           <a className="nav-link" href="#how-it-works">How it works</a>
           <a className="nav-link" href={repo}>GitHub <ArrowUpRight aria-hidden="true" size={14} /></a>
-          <ThemeToggle />
-          <a className="button button--secondary nav-cta" onClick={()=>window.dispatchEvent(new Event("enter-demo"))} href="#demo">Try the demo <ArrowDownRight aria-hidden="true" size={15} /></a>
+          <a className="button button--secondary nav-cta" href="#demo">Try the demo <ArrowDownRight aria-hidden="true" size={15} /></a>
         </nav>
       </div>
     </header>
@@ -51,30 +34,65 @@ function Hero() {
   return (
     <section className="hero shell" aria-labelledby="hero-heading">
       <div className="hero-copy">
-        <h1 id="hero-heading">Face Recognition <span>Lab</span></h1>
-        <p className="hero-description">See how a liveness check changes what a face recognition system can reveal.</p>
+        <h1 id="hero-heading">Face recognition <span>with a liveness check</span></h1>
+        <p className="hero-description">See how the pipeline checks whether a face is live, matches it to an enrolled identity, and predicts a facial expression.</p>
         <div className="hero-actions">
-          <a className="button button--primary hero-cta" onClick={()=>window.dispatchEvent(new Event("enter-demo"))} href="#demo">Try the demo <ArrowDown size={17} aria-hidden="true" /></a>
+          <a className="button button--primary hero-cta" href="#demo">Try the demo <ArrowDown size={17} aria-hidden="true" /></a>
           <a className="button button--text" href="#how-it-works">See how it works <ArrowDownRight size={16} aria-hidden="true" /></a>
         </div>
       </div>
       <figure className="hero-figure">
         <SampleFrame sample={sample} result={sample.result} illustrative />
-        <figcaption><span><i aria-hidden="true" />Sample preview</span><span>Face detected · Live</span></figcaption>
+        <figcaption><span><i aria-hidden="true" />Illustrative preview</span><span>Synthetic portrait</span></figcaption>
       </figure>
     </section>
   );
 }
 
+const inputSteps = [
+  { title: "Image or video", detail: "Read a frame from a camera or media file." },
+  { title: "Face detection", detail: "Find, align, and crop the face in the frame." },
+];
+
+const downstreamSteps = [
+  { title: "Identity match", detail: "Compare the detected face with enrolled identities and apply a match threshold." },
+  { title: "Facial expression", detail: "Classify the expression predicted from visible facial features." },
+];
+
 function Pipeline() {
-  const [step,setStep]=useState(0);
-  const sample=samples[0];
-  return <section className="pipeline shell" id="how-it-works">
-    <div className="section-intro"><h2>How it works</h2><p>Select a step to inspect the same simulated portrait.</p></div>
-    <div className="guide-grid"><div className="guide-frame" data-step={step}><SampleFrame sample={sample} result={sample.result} hideLabel={step!==2}/>
-    <span className="guide-bubble">{readings(sample)[step]}</span></div><div className="guide-steps">{steps.map((title,i)=><button key={title} aria-pressed={i===step} onClick={()=>setStep(i)}><strong>{title}</strong>{i===step&&<span>{sample.explanations[i]}</span>}</button>)}</div></div>
-    <p className="academic-note">Samples use fixed results. Connecting an inference model is the next step for webcam and upload analysis.</p>
-  </section>;
+  return (
+    <section className="pipeline shell" id="how-it-works" tabIndex={-1} aria-labelledby="pipeline-heading">
+      <div className="section-intro pipeline-intro">
+        <h2 id="pipeline-heading">How it works</h2>
+        <p>The planned pipeline checks liveness before accepting an identity.</p>
+      </div>
+
+      <ol className="pipeline-track" role="list">
+        {inputSteps.map(({ title, detail }) => (
+          <li className="pipeline-step" key={title}>
+            <h3>{title}</h3><p>{detail}</p>
+            <span className="pipeline-arrow" aria-hidden="true" />
+          </li>
+        ))}
+        <li className="pipeline-step pipeline-gate">
+          <h3><ShieldCheck size={17} aria-hidden="true" />Liveness</h3><p>Check for a live face. Continue only if the check passes.</p>
+          <span className="pipeline-arrow" aria-hidden="true" />
+        </li>
+        {downstreamSteps.map(({ title, detail }, index) => (
+          <li className="pipeline-step" key={title}>
+            <h3>{title}</h3><p>{detail}</p>
+            {index === 0 && <span className="pipeline-arrow" aria-hidden="true" />}
+          </li>
+        ))}
+      </ol>
+
+      <div className="pipeline-output">
+        <strong><ArrowDown size={17} aria-hidden="true" /> Analysis output</strong>
+        <p>A live face gets a name when the match meets the threshold. If the liveness check fails, the pipeline withholds identity.</p>
+      </div>
+      <p className="academic-note">Built for academic demonstration. Lighting and camera quality can affect predictions. Facial expression is estimated from visible features.</p>
+    </section>
+  );
 }
 
 function Footer() {

@@ -37,7 +37,6 @@ export type Sample = {
   id: string;
   label: string;
   image: { file: string; alt: string; width: number; height: number };
-  explanations: readonly string[];
   result: AnalysisResult;
 };
 
@@ -47,7 +46,6 @@ const cosine = (value: number): Score => ({ value, unit: "cosine" });
 export const samples = [
   {
     id: "live-match",
-    explanations: ["The frame contains one face.", "This simulated portrait passes the liveness check. Matching can continue.", "The sample matches Maya Chen, a fictional enrolled identity.", "Happy is the simulated expression label for this portrait."],
     label: "Live + match",
     image: {
       file: "live-match.webp",
@@ -72,7 +70,6 @@ export const samples = [
   },
   {
     id: "live-unknown",
-    explanations: ["The detector finds a face in this frame.", "The simulated liveness check passes.", "The face passes liveness but matches no enrolled sample identity.", "Neutral is the simulated expression label for this portrait."],
     label: "Live + unknown",
     image: {
       file: "live-unknown.webp",
@@ -91,7 +88,6 @@ export const samples = [
   },
   {
     id: "spoof",
-    explanations: ["The detector locates a face inside the phone screen.", "A face was detected inside the phone screen. The simulated liveness check blocked identity matching.", "Identity is hidden because this presentation failed liveness.", "Expression is not evaluated after a blocked liveness check."],
     label: "Spoof",
     image: {
       file: "spoof.webp",
@@ -108,7 +104,6 @@ export const samples = [
   },
   {
     id: "no-face",
-    explanations: ["The empty studio contains no face. Choose another sample to continue.", "Liveness needs a detected face.", "There is no face to match.", "There is no facial expression to estimate."],
     label: "No face detected",
     image: {
       file: "no-face.webp",

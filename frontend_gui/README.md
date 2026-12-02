@@ -2,21 +2,6 @@
 
 The user interface of the system: capture a photo, show the result, and register new members. It contains no model logic; it only calls the public functions of `Backend-Core/core/pipeline.py`.
 
-## FaceKey member desk
-
-Open [FaceKey.ipynb](ui/FaceKey.ipynb) in Google Colab and run the setup and desk cells.
-The webcam permission prompt appears only after **Start webcam**. Capture stops the stream.
-Upload works when camera access is denied. **Verify photo** sends one RGB frame to the Python runtime.
-Only a **NOT FOUND** response opens registration. Enter a name, optionally add up to four
-more frames of the same person, then press **Register member**. Keep notebook outputs cleared.
-
-For the same controls in the FaceKey launch site, install the repository requirements,
-provide the trained weights listed in backend_core/configs/config.yaml, and run
-`python -m frontend_gui.ui.serve_facekey` from the repo root. Visit http://127.0.0.1:5190.
-The member desk uses the real backend; the separate product walkthrough is labeled as a simulation.
-The recognition weights and deploy config must be supplied by the model team before end-to-end verification.
-The GUI holds photos in memory; the backend manages registration and storage.
-
 ## Browser demo
 
 [Face Recognition Lab](web/README.md) is a React presentation demo with four simulated analysis scenarios and local webcam and upload previews.

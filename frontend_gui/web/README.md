@@ -20,8 +20,6 @@ npm run build
 npm run preview
 ```
 
-Use the named sample buttons, arrow keys, or swipe across the portrait to change scenarios. Run analysis to reveal each stage, then open an explanation on the portrait or a result row. Compare Live & Spoof runs both fixtures side by side. The four selectable steps in How it works use the same simulated portrait.
-
 The production build is written to `frontend_gui/web/dist/`. The webcam needs a browser with camera support on HTTPS or localhost.
 
 ## Demo modes
@@ -44,13 +42,11 @@ Webcam and Upload are preview modes until a model is connected. The app sends no
 ## Implementation
 
 - `src/App.tsx` and `src/styles.css` define the English landing page, pipeline diagram, and responsive presentation.
-- `src/Demo.tsx` manages input tabs and the entry point from the hero.
+- `src/Demo.tsx` manages source tabs, analysis states, cancellation, and result ordering.
 - `src/analysis.ts` defines the fixtures, output type, score units, and the identity display gate.
-- `src/SampleLab.tsx` manages sample selection, staged results, comparison and linked explanations.
 - `src/SampleFrame.tsx` places normalized bounding boxes and landmarks inside the displayed image area.
 - `src/MediaPreview.tsx` owns webcam streams and local preview URLs.
 
 The demo was built from `develop` (`4be624c`). That checkout has EDA notebooks and an interface proposal. The [backend README](../../backend_core/README.md) and [technical draft](../../documents/COS30082_2026-11-05_TechDoc_Technical-Description_Draft.pdf) describe liveness as a gate before recognition and expression. The diagram shows this intended order. The checkout has no runnable `core/pipeline.py`, inference API, weights, or verified model benchmarks.
 
 When inference becomes available, adapt the verified endpoint response to `AnalysisResult`. Apply the backend’s match threshold when assigning `identity.status`, preserve the backend’s score scale, and map box coordinates into the original media’s normalized coordinate space. The UI displays an identity only when liveness is `live` and identity is `matched`.
-

@@ -5,11 +5,10 @@ import type { AnalysisResult, Sample } from "./analysis";
 
 type ImageSize = { width: number; height: number };
 
-export function SampleFrame({ sample, result, hideLabel = false, illustrative = false }: {
+export function SampleFrame({ sample, result, illustrative = false }: {
   sample: Sample;
   result?: AnalysisResult;
   illustrative?: boolean;
-  hideLabel?: boolean;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<ImageSize>();
@@ -64,7 +63,7 @@ export function SampleFrame({ sample, result, hideLabel = false, illustrative = 
             style={{ left: percent(box.x), top: percent(box.y), width: percent(box.width), height: percent(box.height) }}
           >
             <i /><i /><i /><i />
-            {!hideLabel && label && <span className="face-box-label">{label}</span>}
+            {label && <span className="face-box-label">{label}</span>}
           </div>
           {face.landmarks?.map((point) => (
             <span className="landmark" key={point.x + ":" + point.y} style={{ left: percent(point.x), top: percent(point.y) }} />
@@ -72,7 +71,7 @@ export function SampleFrame({ sample, result, hideLabel = false, illustrative = 
           {illustrative && <div className="viewfinder-grid" />}
         </div>
       )}
-      {!hideLabel && result?.kind === "no-face" && (
+      {result?.kind === "no-face" && (
         <div className="preview-message"><ScanFace size={16} aria-hidden="true" /> No face detected</div>
       )}
     </div>
